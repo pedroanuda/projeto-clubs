@@ -1,19 +1,51 @@
+<p align="center">
+  <strong>Português (Brasil)</strong> •
+  <a href="./README.en.md">English</a>
+</p>
+
 # Projeto Clubs
 
-![Static Badge](https://img.shields.io/badge/Situa%C3%A7%C3%A3o-em%20desenvolvimento-teal)
-![Static Badge](https://img.shields.io/badge/Inicio-2023-blue)
+![Início](https://img.shields.io/badge/In%C3%ADcio-2023-blue)
+![Situação](https://img.shields.io/badge/Situa%C3%A7%C3%A3o-em%20desenvolvimento-teal)
+![GitHub Release](https://img.shields.io/github/v/release/pedroanuda/projeto-clubs?label=%C3%9Altima%20Release)
 
-Esse projeto contempla donos de Banho e Tosa, e tem como objetivo
-oferecer suporte para esses donos de negócio por meio
-da organização que a aplicação oferece.
+Aplicação para apoiar donos de **Banho e Tosa** na organização do dia a dia do negócio, salvando os dados localmente no dispositivo.
 
-Um dos planos dessa aplicação é usar de conceitos de Business Intelligence
-para fornecer insights valiosos para aquele que utiliza da aplicação.
+Um dos planos futuros do projeto é oferecer relatórios e indicadores para ajudar na tomada de decisão do negócio.
+
+## O que já existe
+
+- **Pets**: cadastro com foto, raça, sexo, data de nascimento, valor de pacote e observações, além de busca e arquivamento.
+- **Donos**: cadastro de tutores com múltiplos telefones, e-mail, endereços, anotações e vínculo com seus pets.
+- **Configurações**: alternância de tema claro/escuro.
+
+## Tecnologias
+
+- [Tauri 2](https://tauri.app/) (Rust) para rodar como aplicativo desktop
+- [React](https://react.dev/) + TypeScript + [Vite](https://vite.dev/)
+- [SQLite](https://www.sqlite.org/) (`sqlx`) para armazenamento local
 
 ## Como iniciar
 
-Para ser usado como aplicação de desktop, o Projeto Clubs usa do kit de desenvolvimento [Tauri](https://tauri.app/). Portanto, para iniciar a aplicação, use o comando:
+### Pré-requisitos
+
+- [Node.js](https://nodejs.org/)
+- [Rust](https://www.rust-lang.org/) e os requisitos do [Tauri](https://tauri.app/start/prerequisites/)
+
+### Executando em desenvolvimento
 
 ```bash
-npm run tauri dev
+# Instale as dependências
+pnpm install
+
+# Inicie o aplicativo
+pnpm tauri dev
+```
+
+*(Também funciona com `npm install` e `npm run tauri dev`.)*
+
+### Gerando o executável
+
+```bash
+pnpm tauri build
 ```
