@@ -14,8 +14,8 @@ interface SearchBarProps {
 function debounce(func: () => void, timeout = 300) {
   let timer: number;
   return () => {
-    clearTimeout(timer);
-    timer = setTimeout(func, timeout);
+    window.clearTimeout(timer);
+    timer = window.setTimeout(func, timeout);
   };
 }
 

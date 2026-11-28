@@ -77,28 +77,28 @@ export default function StylishSnack({
       if (!open) return;
     }
 
-    if (timerRef.current) clearTimeout(timerRef.current);
-    if (animTimerRef.current) clearTimeout(animTimerRef.current);
+    if (timerRef.current) window.clearTimeout(timerRef.current);
+    if (animTimerRef.current) window.clearTimeout(animTimerRef.current);
 
     if (open) {
       ref.current?.classList.remove('hidden');
-      animTimerRef.current = setTimeout(() => {
+      animTimerRef.current = window.setTimeout(() => {
         ref.current?.classList.remove(positionClasses[position].closedTranslate, 'opacity-0');
         ref.current?.classList.add(positionClasses[position].openedTranslate, 'opacity-100');
       }, 10);
 
       if (closeByItself) {
-        timerRef.current = setTimeout(() => onClose && onClose(), 5000);
+        timerRef.current = window.setTimeout(() => onClose && onClose(), 5000);
       }
     } else {
       ref.current?.classList.remove('opacity-100', positionClasses[position].openedTranslate);
       ref.current?.classList.add('opacity-0', positionClasses[position].closedTranslate);
-      animTimerRef.current = setTimeout(() => ref.current?.classList.add('hidden'), 500);
+      animTimerRef.current = window.setTimeout(() => ref.current?.classList.add('hidden'), 500);
     }
 
     return () => {
-      if (timerRef.current) clearTimeout(timerRef.current);
-      if (animTimerRef.current) clearTimeout(animTimerRef.current);
+      if (timerRef.current) window.clearTimeout(timerRef.current);
+      if (animTimerRef.current) window.clearTimeout(animTimerRef.current);
     };
   }, [open, position, closeByItself, onClose]);
 
