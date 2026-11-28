@@ -1,5 +1,5 @@
 import { FocusRing, Ripple, useFocusRing } from 'actify';
-import IPet from 'common/interfaces/IPet';
+import IPet from '@/common/interfaces/IPet';
 import React from 'react';
 import { useNavigate } from 'react-router';
 

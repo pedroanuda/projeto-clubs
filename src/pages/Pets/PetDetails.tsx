@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams } from 'react-router';
-import { deleteDog, getBreeds, getDog, updateDog } from 'common/services/dogService';
-import { getOwners } from 'common/services/ownerService';
+import { deleteDog, getBreeds, getDog, updateDog } from '@/common/services/dogService';
+import { getOwners } from '@/common/services/ownerService';
 import {
   Button,
   Icon,
@@ -12,11 +12,11 @@ import {
   SelectOption,
   TextField,
 } from 'actify';
-import StylishDialog from 'components/StylishDialog';
-import PetPhotoPicker from 'components/PetPhotoPicker';
-import { useSnackbar } from 'common/contexts/SnackbarContext';
-import IPet from 'common/interfaces/IPet';
-import IOwner from 'common/interfaces/IOwner';
+import StylishDialog from '@/components/StylishDialog';
+import PetPhotoPicker from '@/components/PetPhotoPicker';
+import { useSnackbar } from '@/common/contexts/SnackbarContext';
+import IPet from '@/common/interfaces/IPet';
+import IOwner from '@/common/interfaces/IOwner';
 import React from 'react';
 import clsx from 'clsx';
 import ErrorPage from '../ErrorPage';

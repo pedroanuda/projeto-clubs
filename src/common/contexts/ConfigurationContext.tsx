@@ -1,5 +1,5 @@
 import React from 'react';
-import { getConfigurations, saveConfiguration } from 'common/services/configurationService';
+import { getConfigurations, saveConfiguration } from '@/common/services/configurationService';
 
 export interface ConfigurationContextValue {
   configurations: Record<string, string>;

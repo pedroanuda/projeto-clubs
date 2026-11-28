@@ -1,16 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { addDog, getBreeds } from 'common/services/dogService';
-import { getOwners } from 'common/services/ownerService';
+import { addDog, getBreeds } from '@/common/services/dogService';
+import { getOwners } from '@/common/services/ownerService';
 import React, { useState } from 'react';
 import { v4 as uuid4 } from 'uuid';
 import styles from './AddDogDialog.module.css';
-import IOwner from 'common/interfaces/IOwner';
-import IPet from 'common/interfaces/IPet';
+import IOwner from '@/common/interfaces/IOwner';
+import IPet from '@/common/interfaces/IPet';
 import { useNavigate } from 'react-router';
 import { Button, Icon, Radio, RadioGroup, Select, SelectOption, TextField } from 'actify';
-import StylishDialog from 'components/StylishDialog';
-import PetPhotoPicker from 'components/PetPhotoPicker';
-import { useSnackbar } from 'common/contexts/SnackbarContext';
+import StylishDialog from '@/components/StylishDialog';
+import PetPhotoPicker from '@/components/PetPhotoPicker';
+import { useSnackbar } from '@/common/contexts/SnackbarContext';
 
 const ADD_OWNER_KEY = '__add_owner__';
 
@@ -114,7 +114,7 @@ export default function AddDogDialog({
 
   const getBreedName = (breedId: number) => {
     if (!breedsQuery.data) return 'N/A';
-    return breedsQuery.data.find((b) => b.id === breedId)?.name ?? 'N/A';
+    return breedsQuery.data.find((b: any) => b.id === breedId)?.name ?? 'N/A';
   };
 
   const resolvedOwner = React.useMemo(() => {

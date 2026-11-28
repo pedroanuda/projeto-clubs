@@ -1,9 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 import { Button, Divider, Icon } from 'actify';
-import { getOwners } from 'common/services/ownerService';
-import OwnersList from 'components/OwnersList';
-import EmptyState from 'components/EmptyState';
-import SearchBar from 'components/Searchbar';
+import { getOwners } from '@/common/services/ownerService';
+import OwnersList from '@/components/OwnersList';
+import EmptyState from '@/components/EmptyState';
+import SearchBar from '@/components/Searchbar';
 import { Outlet, useLocation, useNavigate, useSearchParams } from 'react-router';
 import React from 'react';
 

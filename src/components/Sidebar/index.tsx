@@ -1,6 +1,6 @@
 import { useTheme } from '@mui/material/styles';
 import { CSSProperties, useState } from 'react';
-import { BurguerIcon, HelpIcon } from 'common/icons';
+import { BurguerIcon, HelpIcon } from '@/common/icons';
 import styles from './Sidebar.module.css';
 import SidebarItem from './SidebarItem';
 

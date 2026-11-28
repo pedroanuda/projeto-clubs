@@ -1,5 +1,5 @@
 import { FocusRing, Icon, Ripple, useFocusRing } from 'actify';
-import IPet from 'common/interfaces/IPet';
+import IPet from '@/common/interfaces/IPet';
 import { useNavigate } from 'react-router';
 
 export interface PetCardProps {

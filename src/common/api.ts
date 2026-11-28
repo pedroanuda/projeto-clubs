@@ -1,11 +1,11 @@
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from '@tauri-apps/api/core';
 
 export type ApiEntity = 'Pet' | 'Owner' | 'Breed' | 'Configuration';
 
 export type ApiResponse<T> = {
-    success: boolean;
-    data?: T;
-    error_message?: string | null;
+  success: boolean;
+  data?: T;
+  error_message?: string | null;
 };
 
 /**
@@ -15,21 +15,20 @@ export type ApiResponse<T> = {
  * @returns Generally nothing.
  */
 async function create<T = void>(entity: ApiEntity, data: object): Promise<T> {
-    const response: ApiResponse<T> = await invoke('backend_dispatcher', {
-        payload: {
-            type: entity,
-            data: {
-                action: 'Create',
-                params: data,
-            },
-        },
-    });
+  const response: ApiResponse<T> = await invoke('backend_dispatcher', {
+    payload: {
+      type: entity,
+      data: {
+        action: 'Create',
+        params: data,
+      },
+    },
+  });
 
-    if (!response.success)
-        throw Error("Error creating entity: " + response.error_message);
+  if (!response.success) throw Error('Error creating entity: ' + response.error_message);
 
-    return response.data as T;
-};
+  return response.data as T;
+}
 
 /**
  * A function to update an entity/resource in backend.
@@ -38,21 +37,20 @@ async function create<T = void>(entity: ApiEntity, data: object): Promise<T> {
  * @returns Generally nothing.
  */
 async function update<T = void>(entity: ApiEntity, data: object): Promise<T> {
-    const response: ApiResponse<T> = await invoke('backend_dispatcher', {
-        payload: {
-            type: entity,
-            data: {
-                action: 'Update',
-                params: data,
-            },
-        },
-    });
+  const response: ApiResponse<T> = await invoke('backend_dispatcher', {
+    payload: {
+      type: entity,
+      data: {
+        action: 'Update',
+        params: data,
+      },
+    },
+  });
 
-    if (!response.success)
-        throw Error("Error updating entity: " + response.error_message);
+  if (!response.success) throw Error('Error updating entity: ' + response.error_message);
 
-    return response.data as T;
-};
+  return response.data as T;
+}
 
 /**
  * A function to get an entity/resource by its id from backend.
@@ -61,21 +59,20 @@ async function update<T = void>(entity: ApiEntity, data: object): Promise<T> {
  * @returns Generally a raw JSON of the entity to be converted
  */
 async function getById<T = string>(entity: ApiEntity, id: string | number): Promise<T> {
-    const response: ApiResponse<T> = await invoke('backend_dispatcher', {
-        payload: {
-            type: entity,
-            data: {
-                action: 'Get',
-                params: { id },
-            },
-        },
-    });
+  const response: ApiResponse<T> = await invoke('backend_dispatcher', {
+    payload: {
+      type: entity,
+      data: {
+        action: 'Get',
+        params: { id },
+      },
+    },
+  });
 
-    if (!response.success)
-        throw Error("Error getting entity by id: " + response.error_message);
+  if (!response.success) throw Error('Error getting entity by id: ' + response.error_message);
 
-    return response.data as T;
-};
+  return response.data as T;
+}
 
 /**
  * A function to list entities/resources from backend.
@@ -84,21 +81,20 @@ async function getById<T = string>(entity: ApiEntity, id: string | number): Prom
  * @returns Generally a raw JSON array to be coverted.
  */
 async function list<T = string>(entity: ApiEntity, params?: object): Promise<T> {
-    const response: ApiResponse<T> = await invoke('backend_dispatcher', {
-        payload: {
-            type: entity,
-            data: {
-                action: 'List',
-                params: params || {},
-            },
-        },
-    });
+  const response: ApiResponse<T> = await invoke('backend_dispatcher', {
+    payload: {
+      type: entity,
+      data: {
+        action: 'List',
+        params: params || {},
+      },
+    },
+  });
 
-    if (!response.success)
-        throw Error("Error listing entities: " + response.error_message);
+  if (!response.success) throw Error('Error listing entities: ' + response.error_message);
 
-    return response.data as T;
-};
+  return response.data as T;
+}
 
 /**
  * A function to delete an entity/resource by its id in the backend.
@@ -107,20 +103,19 @@ async function list<T = string>(entity: ApiEntity, params?: object): Promise<T> 
  * @returns Generally nothing.
  */
 async function deleteById<T = void>(entity: ApiEntity, id: string | number): Promise<T> {
-    const response: ApiResponse<T> = await invoke('backend_dispatcher', {
-        payload: {
-            type: entity,
-            data: {
-                action: 'Delete',
-                params: { id },
-            },
-        },
-    });
+  const response: ApiResponse<T> = await invoke('backend_dispatcher', {
+    payload: {
+      type: entity,
+      data: {
+        action: 'Delete',
+        params: { id },
+      },
+    },
+  });
 
-    if (!response.success)
-        throw Error("Error deleting entity by id: " + response.error_message);
-    
-    return response.data as T;
+  if (!response.success) throw Error('Error deleting entity by id: ' + response.error_message);
+
+  return response.data as T;
 }
 
 /**
@@ -130,22 +125,26 @@ async function deleteById<T = void>(entity: ApiEntity, id: string | number): Pro
  * @param params Parameters used in the action.
  * @returns It depends on the action, so it's unknown.
  */
-async function call<T = unknown>(entity: ApiEntity, action: string, params?: object): Promise<T> {
-    const response: ApiResponse<T> = await invoke('backend_dispatcher', {
-        payload: {
-            type: entity,
-            data: {
-                action,
-                params: params || {},
-            },
-        },
-    });
+async function call<T = unknown>(
+  entity: ApiEntity,
+  action: string,
+  params?: object
+): Promise<T> {
+  const response: ApiResponse<T> = await invoke('backend_dispatcher', {
+    payload: {
+      type: entity,
+      data: {
+        action,
+        params: params || {},
+      },
+    },
+  });
 
-    if (!response.success)
-        throw Error("Error calling backend action: " + response.error_message);
+  if (!response.success)
+    throw Error('Error calling backend action: ' + response.error_message);
 
-    return response.data as T;
-};
+  return response.data as T;
+}
 
 /**
  * The api object that exposes all the functions to communicate easily with backend.

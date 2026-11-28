@@ -24,8 +24,8 @@ export default function StylishSnack({
 }: StylishSnackProps) {
   const ref = React.useRef<HTMLDivElement>(null);
   const isFirstRender = React.useRef(true);
-  const timerRef = React.useRef<NodeJS.Timeout | undefined>();
-  const animTimerRef = React.useRef<NodeJS.Timeout | undefined>();
+  const timerRef = React.useRef<number | undefined>();
+  const animTimerRef = React.useRef<number | undefined>();
 
   const positionClasses = {
     'top-left': {

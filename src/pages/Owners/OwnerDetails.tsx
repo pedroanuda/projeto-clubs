@@ -1,18 +1,19 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
-import { deleteOwner, getOwner } from 'common/services/ownerService';
+import { deleteOwner, getOwner } from '@/common/services/ownerService';
 import { Button, Icon, IconButton } from 'actify';
 import { openUrl } from '@tauri-apps/plugin-opener';
-import StylishDialog from 'components/StylishDialog';
-import { getAllDogs } from 'common/services/dogService';
-import AltDogCard from 'components/AltDogCard';
-import { ContactInfoList } from 'components/ContactInfo';
+import StylishDialog from '@/components/StylishDialog';
+import { getAllDogs } from '@/common/services/dogService';
+import AltDogCard from '@/components/AltDogCard';
+import { ContactInfoList } from '@/components/ContactInfo';
 import React from 'react';
 import OwnerForm from './OwnerForm';
-import { useSnackbar } from 'common/contexts/SnackbarContext';
+import { useSnackbar } from '@/common/contexts/SnackbarContext';
 import clsx from 'clsx';
-import AddDogDialog from 'components/AddDogDialog';
-import EmptyState from 'components/EmptyState';
+import AddDogDialog from '@/components/AddDogDialog';
+import EmptyState from '@/components/EmptyState';
+import IPet from '@/common/interfaces/IPet';
 
 type TypeOfLink = 'phone' | 'email' | 'address';
 
@@ -176,7 +177,7 @@ export default function OwnerDetails(props: { createMode?: boolean }) {
               {dogsQuery.isLoading ? (
                 <span className="text-sm text-outline py-2">Carregando pets...</span>
               ) : dogsQuery.isSuccess && dogsQuery.data && dogsQuery.data.length > 0 ? (
-                dogsQuery.data.map((dog) => <AltDogCard dog={dog} key={dog.id} />)
+                dogsQuery.data.map((dog: IPet) => <AltDogCard dog={dog} key={dog.id} />)
               ) : (
                 <EmptyState
                   compact
@@ -196,7 +197,7 @@ export default function OwnerDetails(props: { createMode?: boolean }) {
           {data?.about && (
             <div className="rounded-lg mt-4 p-4" style={boxesStyle}>
               <h6 className="font-semibold pb-4">Anotações</h6>
-              {data?.about?.split('\n').map((text, i) => (
+              {data?.about?.split('\n').map((text: string, i: number) => (
                 <p key={i}>{text}</p>
               ))}
             </div>

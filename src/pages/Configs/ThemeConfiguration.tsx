@@ -1,6 +1,6 @@
 import { FocusRing, Icon, useFocusRing } from 'actify';
 import clsx from 'clsx';
-import { useConfiguration } from 'common/contexts/ConfigurationContext';
+import { useConfiguration } from '@/common/contexts/ConfigurationContext';
 
 type ThemeButtonProps = {
   theme: { label: string; primaryColor: string; surfaceColor: string };

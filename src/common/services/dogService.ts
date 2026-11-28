@@ -1,6 +1,6 @@
-import IPet from 'common/interfaces/IPet';
+import IPet from '@/common/interfaces/IPet';
 import { getOwners } from './ownerService';
-import api from 'common/api';
+import api from '@/common/api';
 
 /** The max amount of registers per page. */
 const dogsPerPage = 50;

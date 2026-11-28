@@ -1,7 +1,7 @@
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { getName } from '@tauri-apps/api/app';
 import { type } from '@tauri-apps/plugin-os';
-import { MinimizeIcon, MaximizeIcon, CloseIcon, ToggleMaximizeIcon } from 'common/icons';
+import { MinimizeIcon, MaximizeIcon, CloseIcon, ToggleMaximizeIcon } from '@/common/icons';
 import { SvgIcon } from '@mui/material';
 import { createPortal } from 'react-dom';
 import styles from './AppBar.module.css';

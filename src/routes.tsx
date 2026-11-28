@@ -8,7 +8,7 @@ import {
   WatchingOwners,
   ProviderPage,
   ErrorPage,
-} from 'pages';
+} from '@/pages';
 
 export default function AppRoutes() {
   return (

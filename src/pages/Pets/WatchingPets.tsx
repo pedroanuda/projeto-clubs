@@ -1,12 +1,12 @@
 import { useSearchParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
-import SearchBar from 'components/Searchbar';
-import { getAllDogs } from 'common/services/dogService';
+import SearchBar from '@/components/Searchbar';
+import { getAllDogs } from '@/common/services/dogService';
 import { Button, ChipGroup, ChipItem, Icon } from 'actify';
-import AddDogDialog from 'components/AddDogDialog';
-import EmptyState from 'components/EmptyState';
+import AddDogDialog from '@/components/AddDogDialog';
+import EmptyState from '@/components/EmptyState';
 import React from 'react';
-import IPet from 'common/interfaces/IPet';
+import IPet from '@/common/interfaces/IPet';
 import PetCard from './PetCard';
 
 function PetsGrid({ pets }: { pets: IPet[] }) {
