@@ -4,6 +4,7 @@ import SearchBar from 'components/Searchbar';
 import { getAllDogs } from 'common/services/dogService';
 import { Button, ChipGroup, ChipItem, Icon } from 'actify';
 import AddDogDialog from 'components/AddDogDialog';
+import EmptyState from 'components/EmptyState';
 import React from 'react';
 import IPet from 'common/interfaces/IPet';
 import PetCard from './PetCard';
@@ -33,10 +34,27 @@ export default function WatchingPets() {
   }, [searchQuery]);
 
   const [dialogOpen, setDialogOpen] = React.useState(false);
-  const { data, isPending, isError } = useQuery({
+  const { data, isPending, isError, refetch } = useQuery({
     queryKey: ['dogos', searchQuery, statusQuery],
     queryFn: () => getAllDogs(undefined, undefined, undefined, searchQuery, statusQuery),
   });
+
+  const clearSearch = () => {
+    setSearchInputValue('');
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      next.delete('search');
+      return next;
+    });
+  };
+
+  const resetToActive = () => {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      next.delete('status');
+      return next;
+    });
+  };
 
   const onSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -101,9 +119,55 @@ export default function WatchingPets() {
         </ChipGroup>
       </div>
       {isPending ? (
-        <div>Carregando...</div>
+        <div className="grow flex items-center justify-center text-sm text-outline">
+          Carregando pets...
+        </div>
       ) : isError ? (
-        <div>Algo deu errado</div>
+        <EmptyState
+          icon="Error_Outline"
+          title="Não foi possível carregar os pets"
+          description="Ocorreu um problema ao buscar a lista de pets."
+          action={{
+            label: 'Tentar novamente',
+            icon: 'Refresh',
+            onPress: () => refetch(),
+          }}
+        />
+      ) : data.length === 0 ? (
+        searchQuery ? (
+          <EmptyState
+            icon="Search_Off"
+            title={`Nenhum pet encontrado para "${searchQuery}"`}
+            description="Tente buscar por outro nome de pet ou tutor, ou limpe o filtro atual."
+            action={{
+              label: 'Limpar busca',
+              icon: 'Close',
+              onPress: clearSearch,
+            }}
+          />
+        ) : statusQuery === 'archived' ? (
+          <EmptyState
+            icon="Archive"
+            title="Nenhum pet arquivado"
+            description="Quando você arquivar um pet, ele aparecerá aqui para consulta ou reativação."
+            action={{
+              label: 'Ver pets ativos',
+              icon: 'Pets',
+              onPress: resetToActive,
+            }}
+          />
+        ) : (
+          <EmptyState
+            icon="Pets"
+            title="Nenhum pet cadastrado"
+            description="Cadastre o primeiro pet para começar a acompanhar tutores, pacotes e observações."
+            action={{
+              label: 'Adicionar pet',
+              icon: 'Add',
+              onPress: () => setDialogOpen(true),
+            }}
+          />
+        )
       ) : (
         <>
           {searchParams.has('search') && (

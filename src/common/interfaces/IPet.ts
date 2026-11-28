@@ -11,5 +11,5 @@ export default interface IPet {
   picture_path?: string | null;
   birthday?: string | null;
   notes?: string | null;
-  default_pack_price?: Number | null;
+  default_pack_price?: number | null;
 }

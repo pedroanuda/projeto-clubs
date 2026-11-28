@@ -1,41 +1,29 @@
-.wholeDialog > h2 {
-    font-weight: 500;
-    margin-bottom: 1rem;
-    font-size: 1.25rem;
+.formContainer {
+  display: flex;
+  flex-direction: column;
+  max-height: min(80vh, calc(100vh - 96px));
+  min-height: 0;
 }
 
-.stackRow {
-    display: flex;
-    gap: .5rem;
-    width: 100%;
+.scrollArea {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-top: 0.5rem;
+  padding-right: 0.375rem;
+  padding-bottom: 0.25rem;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
 }
 
-.stackRow + .stackRow {
-    margin-top: .25rem;
+.scrollArea > * {
+  flex-shrink: 0;
 }
 
-.radios label,
-.stackRow button {
-    cursor: pointer;
-}
-
-.radios {
-    margin-top: -.3rem;
-}
-
-.fiftyFifty > :is(div, label) {
-    width: 50%;
-}
-
-.sixtyForty > div:nth-child(1) {
-    width: 60%;
-}
-
-.sixtyForty > div:nth-child(2) {
-    width: 40%;
-
-    /* Fixing overflowing on modal */
-    & > div:nth-child(2) {
-        min-width: 100px;
-    }
+.radios label {
+  cursor: pointer;
 }

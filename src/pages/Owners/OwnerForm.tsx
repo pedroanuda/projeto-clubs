@@ -45,6 +45,7 @@ export default function OwnerForm({ ownerInfo, closeHandler, snackbarOpener }: O
                 queryClient.invalidateQueries({queryKey: ['owner', ownerInfo.id]});
 
             queryClient.invalidateQueries({queryKey: ['owneros']});
+            queryClient.invalidateQueries({queryKey: ['owners']});
             openSnackbar(`"${name}" salvo com sucesso!`, 'success');
 
             if (isEditMode)

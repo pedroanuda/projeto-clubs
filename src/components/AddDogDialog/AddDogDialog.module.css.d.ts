@@ -1,5 +1,7 @@
-export const wholeDialog: string;
-export const stackRow: string;
-export const radios: string;
-export const fiftyFifty: string;
-export const sixtyForty: string;
+declare const styles: {
+  readonly formContainer: string;
+  readonly scrollArea: string;
+  readonly radios: string;
+};
+
+export default styles;

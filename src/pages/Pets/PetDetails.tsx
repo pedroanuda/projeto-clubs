@@ -2,8 +2,18 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams } from 'react-router';
 import { deleteDog, getBreeds, getDog, updateDog } from 'common/services/dogService';
 import { getOwners } from 'common/services/ownerService';
-import { Button, Icon, IconButton, Radio, RadioGroup, Select, SelectOption, TextField } from 'actify';
+import {
+  Button,
+  Icon,
+  IconButton,
+  Radio,
+  RadioGroup,
+  Select,
+  SelectOption,
+  TextField,
+} from 'actify';
 import StylishDialog from 'components/StylishDialog';
+import PetPhotoPicker from 'components/PetPhotoPicker';
 import { useSnackbar } from 'common/contexts/SnackbarContext';
 import IPet from 'common/interfaces/IPet';
 import IOwner from 'common/interfaces/IOwner';
@@ -37,10 +47,12 @@ export default function PetDetails() {
   const [notes, setNotes] = React.useState('');
   const [picturePath, setPicturePath] = React.useState<string | null>(null);
 
-  const fileInputRef = React.useRef<HTMLInputElement>(null);
-
   // Queries
-  const { data: pet, isPending, isError } = useQuery({
+  const {
+    data: pet,
+    isPending,
+    isError,
+  } = useQuery({
     queryKey: ['pet', id],
     queryFn: () => (id ? getDog(id) : null),
   });
@@ -122,7 +134,9 @@ export default function PetDetails() {
       queryClient.invalidateQueries({ queryKey: ['pet', id] });
       queryClient.invalidateQueries({ queryKey: ['dogos'] });
       openSnackbar(
-        pet?.status === 'archived' ? 'Pet desarquivado com sucesso!' : 'Pet arquivado com sucesso!',
+        pet?.status === 'archived'
+          ? 'Pet desarquivado com sucesso!'
+          : 'Pet arquivado com sucesso!',
         'success'
       );
       setOpenedArchiveDialog(false);
@@ -152,21 +166,6 @@ export default function PetDetails() {
     },
   });
 
-  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setPicturePath(reader.result as string);
-      };
-      reader.readAsDataURL(file);
-    }
-  };
-
-  const triggerFileInput = () => {
-    fileInputRef.current?.click();
-  };
-
   if (isPending) {
     return <div className="p-6 text-center text-on-surface">Carregando dados do pet...</div>;
   }
@@ -185,19 +184,10 @@ export default function PetDetails() {
   const isArchived = pet.status === 'archived';
 
   return (
-    <div className="p-4 pt-2 h-full box-border max-w-full outline-0 text-on-surface">
-      {/* Hidden File Input for Picture Upload */}
-      <input
-        type="file"
-        ref={fileInputRef}
-        onChange={handleImageChange}
-        accept="image/*"
-        className="hidden"
-      />
-
+    <div className="p-4 pt-2 box-border max-w-full outline-0 text-on-surface">
       {/* Header Sticky Action Bar */}
       <div
-        className="flex items-center justify-between w-full sticky top-0 py-2 z-10"
+        className="flex items-center justify-between w-full sticky top-0 py-2 z-1"
         style={{ backgroundColor: 'var(--md-sys-color-surface)' }}
       >
         <div className="flex grow gap-3 items-center min-h-[48px]">
@@ -232,7 +222,9 @@ export default function PetDetails() {
                     setGender(pet.gender || 'male');
                     setBirthday(pet.birthday || '');
                     setIsPackage(pet.default_pack_price ? 'yes' : 'no');
-                    setPackPrice(pet.default_pack_price ? pet.default_pack_price.toString() : '');
+                    setPackPrice(
+                      pet.default_pack_price ? pet.default_pack_price.toString() : ''
+                    );
                     setNotes(pet.notes || '');
                     setPicturePath(pet.picture_path || null);
                   }
@@ -277,29 +269,14 @@ export default function PetDetails() {
         <div className="rounded-lg p-4" style={boxesStyle}>
           <div className="flex flex-col md:flex-row gap-6 items-start">
             {/* Pet Picture */}
-            <div className="relative group self-center md:self-start">
-              {picturePath ? (
-                <img
-                  src={picturePath}
-                  alt={name || pet.name}
-                  className="w-32 h-32 rounded-2xl object-cover border-2 border-outline-variant"
-                />
-              ) : (
-                <div className="w-32 h-32 rounded-2xl bg-surface-variant text-on-surface-variant flex items-center justify-center text-4xl font-bold border-2 border-outline-variant select-none">
-                  {(name || pet.name || 'P')[0].toUpperCase()}
-                </div>
-              )}
-
-              {/* Edit Image Overlay */}
-              <button
-                type="button"
-                onClick={triggerFileInput}
-                className="absolute inset-0 bg-black/40 rounded-2xl flex flex-col items-center justify-center text-white opacity-0 group-hover:opacity-100 transition duration-200 cursor-pointer"
-                title="Alterar foto"
-              >
-                <Icon>Photo_Camera</Icon>
-                <span className="text-xs font-medium mt-1">Alterar Foto</span>
-              </button>
+            <div className="self-center md:self-start">
+              <PetPhotoPicker
+                value={picturePath}
+                name={name || pet.name}
+                editable={editMode}
+                size="md"
+                onChange={setPicturePath}
+              />
             </div>
 
             {/* Pet Details / Form Fields */}
@@ -372,7 +349,9 @@ export default function PetDetails() {
                     <span className="text-base font-semibold">{pet.name}</span>
                   </div>
                   <div>
-                    <span className="text-xs text-outline block font-medium">Tutor / Dono</span>
+                    <span className="text-xs text-outline block font-medium">
+                      Tutor / Dono
+                    </span>
                     <span className="text-base font-semibold">
                       {pet.owners?.[0]?.name || 'Não informado'}
                     </span>
@@ -384,13 +363,21 @@ export default function PetDetails() {
                   <div>
                     <span className="text-xs text-outline block font-medium">Sexo</span>
                     <span className="text-base font-semibold">
-                      {pet.gender === 'male' ? 'Macho' : pet.gender === 'female' ? 'Fêmea' : pet.gender}
+                      {pet.gender === 'male'
+                        ? 'Macho'
+                        : pet.gender === 'female'
+                          ? 'Fêmea'
+                          : pet.gender}
                     </span>
                   </div>
                   <div>
-                    <span className="text-xs text-outline block font-medium">Data de Nascimento</span>
+                    <span className="text-xs text-outline block font-medium">
+                      Data de Nascimento
+                    </span>
                     <span className="text-base font-semibold">
-                      {pet.birthday ? new Date(pet.birthday).toLocaleDateString() : 'Não informada'}
+                      {pet.birthday
+                        ? new Date(pet.birthday).toLocaleDateString()
+                        : 'Não informada'}
                     </span>
                   </div>
                   <div>
@@ -437,14 +424,18 @@ export default function PetDetails() {
           ) : (
             <div className="flex flex-col gap-2">
               <div>
-                <span className="text-xs text-outline block font-medium">Possui Pacote Ativo</span>
+                <span className="text-xs text-outline block font-medium">
+                  Possui Pacote Ativo
+                </span>
                 <span className="text-base font-semibold">
                   {pet.default_pack_price ? 'Sim' : 'Não'}
                 </span>
               </div>
               {pet.default_pack_price && (
                 <div className="mt-1">
-                  <span className="text-xs text-outline block font-medium">Valor do Pacote</span>
+                  <span className="text-xs text-outline block font-medium">
+                    Valor do Pacote
+                  </span>
                   <span className="text-lg font-bold text-primary">
                     R$ {pet.default_pack_price.toFixed(2)}
                   </span>
@@ -461,7 +452,8 @@ export default function PetDetails() {
             <span className="text-xs text-outline">Em breve</span>
           </div>
           <p className="text-sm text-outline">
-            Registros de banhos, tosas, histórico de pacotes e frequência serão exibidos nesta área.
+            Registros de banhos, tosas, histórico de pacotes e frequência serão exibidos nesta
+            área.
           </p>
         </div>
 
@@ -508,7 +500,8 @@ export default function PetDetails() {
       <StylishDialog open={openedDeleteDialog} onClose={() => setOpenedDeleteDialog(false)}>
         <h6 className="text-lg font-bold text-error">Apagar {pet.name}?</h6>
         <p className="mt-2 text-sm">
-          Esta ação não pode ser desfeita. Todos os dados cadastrais do pet serão permanentemente removidos.
+          Esta ação não pode ser desfeita. Todos os dados cadastrais do pet serão
+          permanentemente removidos.
         </p>
         <div className="flex items-center justify-end mt-4 gap-2">
           <Button variant="text" onPress={() => setOpenedDeleteDialog(false)}>

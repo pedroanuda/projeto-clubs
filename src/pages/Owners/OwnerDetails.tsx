@@ -11,6 +11,8 @@ import React from 'react';
 import OwnerForm from './OwnerForm';
 import { useSnackbar } from 'common/contexts/SnackbarContext';
 import clsx from 'clsx';
+import AddDogDialog from 'components/AddDogDialog';
+import EmptyState from 'components/EmptyState';
 
 type TypeOfLink = 'phone' | 'email' | 'address';
 
@@ -30,6 +32,7 @@ export default function OwnerDetails(props: { createMode?: boolean }) {
   const [openedDialog, setOpenedDialog] = React.useState(false);
   const [dialogContent, setDialogContent] = React.useState(<></>);
   const [openedDeleteDialog, setOpenedDeleteDialog] = React.useState(false);
+  const [openedAddPetDialog, setOpenedAddPetDialog] = React.useState(false);
 
   // Queries etc
   const containerRef = React.useRef<HTMLDivElement>(null);
@@ -65,6 +68,7 @@ export default function OwnerDetails(props: { createMode?: boolean }) {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['owneros'] });
+      queryClient.invalidateQueries({ queryKey: ['owners'] });
       navigate('/owners');
       openSnackbar('Dono deletado com sucesso.', 'success');
       setOpenedDeleteDialog(false);
@@ -160,15 +164,32 @@ export default function OwnerDetails(props: { createMode?: boolean }) {
           <div className="rounded-lg mt-4" style={boxesStyle}>
             <div className="p-4 pb-2 flex items-center justify-between">
               <h6 className="font-semibold">Pets</h6>
-              <IconButton style={{ width: '24px', height: '24px' }}>
+              <IconButton
+                style={{ width: '24px', height: '24px' }}
+                onPress={() => setOpenedAddPetDialog(true)}
+                aria-label="Adicionar Pet"
+              >
                 <Icon>Add</Icon>
               </IconButton>
             </div>
             <div className="p-4 pt-0 flex gap-4 overflow-x-auto max-w-full">
-              {dogsQuery.isLoading && 'Carregando...'}
-              {dogsQuery.isSuccess && dogsQuery.data && dogsQuery.data.length > 0
-                ? dogsQuery.data.map((dog) => <AltDogCard dog={dog} key={dog.id} />)
-                : 'Não há pets'}
+              {dogsQuery.isLoading ? (
+                <span className="text-sm text-outline py-2">Carregando pets...</span>
+              ) : dogsQuery.isSuccess && dogsQuery.data && dogsQuery.data.length > 0 ? (
+                dogsQuery.data.map((dog) => <AltDogCard dog={dog} key={dog.id} />)
+              ) : (
+                <EmptyState
+                  compact
+                  icon="Pets"
+                  title="Nenhum pet vinculado"
+                  description="Cadastre um pet para este dono usando o botão abaixo."
+                  action={{
+                    label: 'Adicionar pet',
+                    icon: 'Add',
+                    onPress: () => setOpenedAddPetDialog(true),
+                  }}
+                />
+              )}
             </div>
           </div>
 
@@ -197,6 +218,12 @@ export default function OwnerDetails(props: { createMode?: boolean }) {
         </>
       )}
 
+      <AddDogDialog
+        open={openedAddPetDialog}
+        onClose={() => setOpenedAddPetDialog(false)}
+        initialOwnerId={id}
+        initialOwnerName={data?.name}
+      />
       <StylishDialog open={openedDialog} onClose={() => setOpenedDialog(false)}>
         {dialogContent}
       </StylishDialog>

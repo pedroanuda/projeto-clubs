@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Button, Divider, Icon } from 'actify';
 import { getOwners } from 'common/services/ownerService';
 import OwnersList from 'components/OwnersList';
+import EmptyState from 'components/EmptyState';
 import SearchBar from 'components/Searchbar';
 import { Outlet, useLocation, useNavigate, useSearchParams } from 'react-router';
 import React from 'react';
@@ -15,10 +16,20 @@ export default function WatchingOwners() {
   const location = useLocation();
   const detailsRef = React.useRef(null);
   const searchQuery = searchParams.get('search');
+
+  React.useEffect(() => {
+    setSearchValue(searchQuery || '');
+  }, [searchQuery]);
+
   const ownersQuery = useQuery({
     queryKey: ['owneros', searchQuery],
     queryFn: () => getOwners({ searchInput: searchQuery }),
   });
+
+  const clearSearch = React.useCallback(() => {
+    setSearchValue('');
+    navigate({ search: undefined });
+  }, [navigate]);
 
   React.useEffect(() => {
     if (location.pathname.includes('/view/')) setViewMode(true);
@@ -64,7 +75,46 @@ export default function WatchingOwners() {
             onChange={(e) => setSearchValue(e.target.value)}
             onSubmit={handleSubmit}
           />
-          {ownersQuery.isSuccess && (
+          {ownersQuery.isPending ? (
+            <div className="grow flex items-center justify-center text-sm text-outline">
+              Carregando donos...
+            </div>
+          ) : ownersQuery.isError ? (
+            <EmptyState
+              icon="Error_Outline"
+              title="Não foi possível carregar os donos"
+              description="Ocorreu um problema ao buscar a lista de tutores."
+              action={{
+                label: 'Tentar novamente',
+                icon: 'Refresh',
+                onPress: () => ownersQuery.refetch(),
+              }}
+            />
+          ) : ownersQuery.data.length === 0 ? (
+            searchQuery ? (
+              <EmptyState
+                icon="Search_Off"
+                title={`Nenhum dono encontrado para "${searchQuery}"`}
+                description="Verifique o termo pesquisado ou limpe a busca para ver todos os donos."
+                action={{
+                  label: 'Limpar busca',
+                  icon: 'Close',
+                  onPress: clearSearch,
+                }}
+              />
+            ) : (
+              <EmptyState
+                icon="Group"
+                title="Nenhum dono cadastrado"
+                description="Cadastre o primeiro tutor para vincular seus pets e manter os contatos organizados."
+                action={{
+                  label: 'Adicionar dono',
+                  icon: 'Add',
+                  onPress: () => navigate('create'),
+                }}
+              />
+            )
+          ) : (
             <OwnersList
               owners={ownersQuery.data}
               nextFocusRef={detailsRef}
