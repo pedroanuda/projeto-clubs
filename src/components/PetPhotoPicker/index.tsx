@@ -1,13 +1,15 @@
 import React from 'react';
 import { Icon } from 'actify';
 import clsx from 'clsx';
+import { savePetPhoto } from '@/common/services/petPhotoService';
+import { usePetPhotoSrc } from '@/common/hooks/usePetPhotoSrc';
 
 export interface PetPhotoPickerProps {
   value: string | null;
   name?: string;
   editable?: boolean;
   size?: 'sm' | 'md';
-  onChange: (dataUrl: string | null) => void;
+  onChange: (picturePath: string | null) => void;
 }
 
 export default function PetPhotoPicker({
@@ -18,29 +20,46 @@ export default function PetPhotoPicker({
   onChange,
 }: PetPhotoPickerProps) {
   const fileInputRef = React.useRef<HTMLInputElement>(null);
+  const [isProcessing, setIsProcessing] = React.useState(false);
+  const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
+
+  const { src: resolvedSrc, handleError: handleImageError } = usePetPhotoSrc(value);
 
   const sizeClasses = size === 'sm' ? 'w-24 h-24' : 'w-32 h-32';
   const initialSizeClasses = size === 'sm' ? 'text-3xl' : 'text-4xl';
   const displayInitial = name.trim() ? name.trim()[0].toUpperCase() : null;
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      onChange(reader.result as string);
-    };
-    reader.readAsDataURL(file);
+    setIsProcessing(true);
+    setErrorMessage(null);
+
+    try {
+      const savedPath = await savePetPhoto(file);
+      onChange(savedPath);
+    } catch (err) {
+      console.error('Error saving pet photo:', err);
+      setErrorMessage('Não foi possível carregar a foto.');
+    } finally {
+      setIsProcessing(false);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    }
   };
 
   const handleSelectClick = () => {
-    if (!editable) return;
+    if (!editable || isProcessing) return;
+    setErrorMessage(null);
     fileInputRef.current?.click();
   };
 
   const handleRemove = (e: React.MouseEvent) => {
     e.stopPropagation();
+    if (isProcessing) return;
+    setErrorMessage(null);
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
@@ -54,14 +73,15 @@ export default function PetPhotoPicker({
         ref={fileInputRef}
         onChange={handleFileChange}
         accept="image/*"
-        className="hidden"
+        className="sr-only"
       />
 
       <div className="relative group">
-        {value ? (
+        {resolvedSrc ? (
           <img
-            src={value}
+            src={resolvedSrc}
             alt={name || 'Foto do pet'}
+            onError={handleImageError}
             className={clsx(
               sizeClasses,
               'rounded-2xl object-cover border-2 border-outline-variant block'
@@ -92,7 +112,13 @@ export default function PetPhotoPicker({
           </div>
         )}
 
-        {editable && (
+        {isProcessing && (
+          <div className="absolute inset-0 bg-black/55 rounded-2xl flex items-center justify-center text-white text-xs font-medium">
+            Salvando...
+          </div>
+        )}
+
+        {editable && !isProcessing && (
           <>
             <button
               type="button"
@@ -143,8 +169,16 @@ export default function PetPhotoPicker({
 
       {editable && (
         <span className="text-[11px] text-outline select-none">
-          {value ? 'Clique para trocar' : 'Foto (opcional)'}
+          {isProcessing
+            ? 'Processando foto...'
+            : value
+              ? 'Toque para trocar'
+              : 'Foto (opcional)'}
         </span>
+      )}
+
+      {errorMessage && (
+        <span className="text-[11px] text-error text-center max-w-36">{errorMessage}</span>
       )}
     </div>
   );

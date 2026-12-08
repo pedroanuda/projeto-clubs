@@ -1,20 +1,28 @@
 import { FocusRing, Icon, Ripple, useFocusRing } from 'actify';
 import IPet from '@/common/interfaces/IPet';
 import { useNavigate } from 'react-router';
+import { usePetPhotoSrc } from '@/common/hooks/usePetPhotoSrc';
 
 export interface PetCardProps {
   pet: IPet;
 }
 
 function PetPicture({ picture_path, name }: { picture_path?: string | null; name: string }) {
-  if (picture_path)
+  const { src, handleError } = usePetPhotoSrc(picture_path);
+
+  if (src)
     return (
-      <img src={picture_path} alt={name} className="w-24 h-24 rounded-2xl object-cover" />
+      <img
+        src={src}
+        alt={name}
+        onError={handleError}
+        className="w-24 h-24 rounded-2xl object-cover"
+      />
     );
 
   return (
     <div className="w-24 h-24 rounded-2xl p-5 items-center flex justify-center bg-surface-variant text-on-surface-variant text-lg font-semibold">
-      {name[0].toUpperCase()}
+      {name[0]?.toUpperCase() ?? '?'}
     </div>
   );
 }
