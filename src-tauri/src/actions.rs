@@ -2,8 +2,10 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
 mod breed;
+mod catalog_service;
 mod configuration;
 mod owner;
+mod package_model;
 mod pet;
 
 #[derive(Serialize)]
@@ -42,6 +44,8 @@ pub enum Action {
     Pet(pet::PetAction),
     Breed(breed::BreedAction),
     Configuration(configuration::ConfigurationAction),
+    Service(catalog_service::ServiceAction),
+    PackageModel(package_model::PackageModelAction),
 }
 
 pub async fn handle(payload: Value) -> Result<Value, Value> {
@@ -52,6 +56,8 @@ pub async fn handle(payload: Value) -> Result<Value, Value> {
         Action::Pet(act) => pet::handle(act).await,
         Action::Breed(act) => breed::handle(act).await,
         Action::Configuration(act) => configuration::handle(act).await,
+        Action::Service(act) => catalog_service::handle(act).await,
+        Action::PackageModel(act) => package_model::handle(act).await,
     }
     .map_err(|e| json!(e))
 }
