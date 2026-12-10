@@ -1,0 +1,627 @@
+import React from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useNavigate, useParams, useSearchParams } from 'react-router';
+import {
+  Button,
+  Icon,
+  IconButton,
+  MenuButton,
+  MenuItem,
+  TextField,
+} from 'actify';
+import {
+  addPackageModel,
+  deletePackageModel,
+  getPackageModel,
+  getServices,
+  restorePackageModel,
+  savePackageModel,
+} from '@/common/services/catalogService';
+import { IPackageModelItem } from '@/common/interfaces/IPackageModel';
+import IService from '@/common/interfaces/IService';
+import { DEFAULT_SERVICE_ICON } from '@/common/serviceIcons';
+import { useSnackbar } from '@/common/contexts/SnackbarContext';
+import CurrencyField from '@/components/Catalog/CurrencyField';
+import PackageItemRow from '@/components/Catalog/PackageItemRow';
+import PriceSummary from '@/components/Catalog/PriceSummary';
+import StylishDialog from '@/components/StylishDialog';
+import {
+  formatBRL,
+  formatDecimalInput,
+  formatFrequencyLabel,
+  parseBRL,
+} from '@/utils/currency';
+import clsx from 'clsx';
+
+export default function PackageDetails({ createMode = false }: { createMode?: boolean }) {
+  const { id } = useParams();
+  const numericId = id ? Number(id) : undefined;
+  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { openSnackbar } = useSnackbar();
+
+  const [editMode, setEditMode] = React.useState(false);
+  const [openDeleteDialog, setOpenDeleteDialog] = React.useState(false);
+
+  const preservedSearch = React.useMemo(() => {
+    const next = new URLSearchParams(searchParams);
+    next.delete('edit');
+    const str = next.toString();
+    return str ? `?${str}` : '';
+  }, [searchParams]);
+
+  const [name, setName] = React.useState('');
+  const [priceText, setPriceText] = React.useState('');
+  const [items, setItems] = React.useState<IPackageModelItem[]>([]);
+  const [formError, setFormError] = React.useState<string | null>(null);
+
+  const packageQuery = useQuery({
+    queryKey: ['packageModel', numericId],
+    queryFn: () => (numericId !== undefined ? getPackageModel(numericId) : null),
+    enabled: !createMode && numericId !== undefined && Number.isFinite(numericId),
+  });
+
+  const activeServicesQuery = useQuery({
+    queryKey: ['services', { includeArchived: false, searchQuery: null }],
+    queryFn: () => getServices({ includeArchived: false }),
+  });
+
+  React.useEffect(() => {
+    if (createMode) {
+      setName('');
+      setPriceText('');
+      setItems([]);
+      setFormError(null);
+      setEditMode(false);
+    } else if (searchParams.has('edit')) {
+      setEditMode(true);
+    } else {
+      setEditMode(false);
+    }
+  }, [createMode, searchParams, id]);
+
+  React.useEffect(() => {
+    if (!createMode && packageQuery.data) {
+      setName(packageQuery.data.name);
+      setPriceText(formatDecimalInput(packageQuery.data.base_price));
+      setItems(packageQuery.data.services);
+      setFormError(null);
+    }
+  }, [createMode, packageQuery.data, editMode]);
+
+  const invalidateAll = () => {
+    queryClient.invalidateQueries({ queryKey: ['packageModels'] });
+    queryClient.invalidateQueries({ queryKey: ['packageModel'] });
+  };
+
+  const saveMutation = useMutation({
+    mutationFn: async () => {
+      const trimmedName = name.trim();
+      const parsedPrice = parseBRL(priceText);
+
+      if (!trimmedName) {
+        throw new Error('Informe o nome do pacote.');
+      }
+      if (items.length === 0) {
+        throw new Error('Inclua pelo menos um serviço no pacote.');
+      }
+      if (Number.isNaN(parsedPrice) || parsedPrice < 0) {
+        throw new Error('Informe um preço válido (maior ou igual a zero).');
+      }
+
+      if (createMode) {
+        const createdId = await addPackageModel({
+          name: trimmedName,
+          base_price: parsedPrice,
+          services: items,
+        });
+        return { createdId };
+      }
+
+      await savePackageModel({
+        id: numericId,
+        name: trimmedName,
+        base_price: parsedPrice,
+        services: items,
+      });
+      return { createdId: numericId };
+    },
+    onSuccess: ({ createdId }) => {
+      invalidateAll();
+      setFormError(null);
+      openSnackbar(
+        createMode ? 'Pacote cadastrado com sucesso!' : 'Pacote atualizado com sucesso!',
+        'success'
+      );
+      if (createMode && createdId !== undefined) {
+        navigate(
+          { pathname: `/catalog/packages/view/${createdId}`, search: preservedSearch },
+          { replace: true }
+        );
+      } else {
+        setEditMode(false);
+        navigate(
+          { pathname: `/catalog/packages/view/${numericId}`, search: preservedSearch },
+          { replace: true }
+        );
+      }
+    },
+    onError: (err: Error) => {
+      setFormError(err.message);
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async () => {
+      if (numericId === undefined) throw new Error('ID inválido');
+      return deletePackageModel(numericId);
+    },
+    onSuccess: (outcome) => {
+      invalidateAll();
+      setOpenDeleteDialog(false);
+      if (outcome.archived) {
+        openSnackbar('Pacote arquivado pois já possui contratos vinculados.', 'neutral');
+      } else {
+        openSnackbar('Pacote excluído com sucesso.', 'success');
+        navigate({ pathname: '/catalog/packages', search: preservedSearch });
+      }
+    },
+    onError: () => {
+      setOpenDeleteDialog(false);
+      openSnackbar('Não foi possível excluir o pacote.', 'error');
+    },
+  });
+
+  const restoreMutation = useMutation({
+    mutationFn: async () => {
+      if (numericId === undefined) throw new Error('ID inválido');
+      await restorePackageModel(numericId);
+    },
+    onSuccess: () => {
+      invalidateAll();
+      openSnackbar('Pacote restaurado com sucesso!', 'success');
+    },
+    onError: () => {
+      openSnackbar('Não foi possível restaurar o pacote.', 'error');
+    },
+  });
+
+  const addServiceToPackage = (service: IService) => {
+    if (service.id === undefined) return;
+    setItems((prev) => [
+      ...prev,
+      {
+        service_id: service.id!,
+        amount: 1,
+        frequency: 'monthly',
+        name: service.name,
+        icon: service.icon,
+        base_price: service.base_price,
+        service_status: service.status,
+      },
+    ]);
+    if (formError) setFormError(null);
+  };
+
+  const isFormMode = createMode || editMode;
+  const data = packageQuery.data;
+  const isArchived = data?.status === 'archived';
+  const shouldShowUpdateDate =
+    data?.update_date && data.update_date.valueOf() !== data?.register_date?.valueOf();
+  const activeServices = activeServicesQuery.data ?? [];
+  const availableServices = activeServices.filter(
+    (s) => !items.some((item) => item.service_id === s.id)
+  );
+  const parsedPrice = parseBRL(priceText);
+
+  if (isFormMode) {
+    return (
+      <div className="p-4 flex flex-col gap-4 max-w-2xl">
+        <div className="flex items-center gap-2">
+          <IconButton
+            aria-label="Voltar"
+            onPress={() => {
+              if (createMode)
+                navigate({ pathname: '/catalog/packages', search: preservedSearch });
+              else {
+                setEditMode(false);
+                navigate(
+                  {
+                    pathname: `/catalog/packages/view/${numericId}`,
+                    search: preservedSearch,
+                  },
+                  { replace: true }
+                );
+              }
+            }}
+          >
+            <Icon>Arrow_Back</Icon>
+          </IconButton>
+          <h3 className="text-xl font-bold">
+            {createMode ? 'Novo modelo de pacote' : 'Editar modelo de pacote'}
+          </h3>
+        </div>
+
+        <form
+          className="flex flex-col gap-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            saveMutation.mutate();
+          }}
+        >
+          <TextField
+            label="Nome do pacote"
+            variant="outlined"
+            isRequired
+            value={name}
+            onChange={(val) => {
+              setName(val);
+              if (formError) setFormError(null);
+            }}
+            placeholder="Ex.: Mensal Básico, Pacote VIP..."
+          />
+
+          <div className="flex flex-col gap-2.5">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <span
+                className="text-sm font-medium"
+                style={{ color: 'var(--md-sys-color-on-surface-variant)' }}
+              >
+                Serviços incluídos ({items.length})
+              </span>
+
+              {availableServices.length > 0 && (
+                <MenuButton
+                  label={
+                    <Button variant="tonal" type="button">
+                      <Icon className="[--md-icon-size:18px]">Add</Icon>
+                      <span>Incluir serviço</span>
+                    </Button>
+                  }
+                >
+                  {availableServices.map((service) => (
+                    <MenuItem
+                      key={service.id}
+                      id={String(service.id)}
+                      onAction={() => addServiceToPackage(service)}
+                    >
+                      <div className="flex items-center justify-between gap-4 w-full">
+                        <span className="inline-flex items-center gap-2">
+                          <Icon className="[--md-icon-size:18px]">
+                            {service.icon || DEFAULT_SERVICE_ICON}
+                          </Icon>
+                          <span>{service.name}</span>
+                        </span>
+                        <span className="text-xs opacity-75">
+                          {formatBRL(service.base_price)}
+                        </span>
+                      </div>
+                    </MenuItem>
+                  ))}
+                </MenuButton>
+              )}
+            </div>
+
+            {activeServices.length === 0 && !activeServicesQuery.isPending ? (
+              <div
+                className="p-4 flex flex-col items-start gap-2 rounded-xl border"
+                style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
+              >
+                <p className="text-sm font-medium">Nenhum serviço ativo cadastrado</p>
+                <p
+                  className="text-xs"
+                  style={{ color: 'var(--md-sys-color-on-surface-variant)' }}
+                >
+                  Cadastre pelo menos um serviço primeiro para montar um pacote.
+                </p>
+                <Button
+                  variant="tonal"
+                  type="button"
+                  onPress={() => navigate('/catalog/services/create')}
+                >
+                  <Icon className="[--md-icon-size:18px]">Add</Icon>
+                  <span>Cadastrar serviço</span>
+                </Button>
+              </div>
+            ) : items.length === 0 ? (
+              <div
+                className="p-4 text-center text-sm rounded-xl border"
+                style={{
+                  borderColor: 'var(--md-sys-color-outline-variant)',
+                  color: 'var(--md-sys-color-on-surface-variant)',
+                }}
+              >
+                Clique em <strong>Incluir serviço</strong> para adicionar os serviços
+                deste pacote.
+              </div>
+            ) : (
+              <div className="flex flex-col gap-2">
+                {items.map((item) => (
+                  <PackageItemRow
+                    key={item.service_id}
+                    item={item}
+                    onAmountChange={(amount) =>
+                      setItems((prev) =>
+                        prev.map((it) =>
+                          it.service_id === item.service_id ? { ...it, amount } : it
+                        )
+                      )
+                    }
+                    onFrequencyChange={(frequency) =>
+                      setItems((prev) =>
+                        prev.map((it) =>
+                          it.service_id === item.service_id ? { ...it, frequency } : it
+                        )
+                      )
+                    }
+                    onRemove={() =>
+                      setItems((prev) =>
+                        prev.filter((it) => it.service_id !== item.service_id)
+                      )
+                    }
+                  />
+                ))}
+              </div>
+            )}
+
+            {activeServices.length > 0 && availableServices.length === 0 && (
+              <span
+                className="text-xs"
+                style={{ color: 'var(--md-sys-color-on-surface-variant)' }}
+              >
+                Todos os serviços ativos já foram incluídos neste pacote.
+              </span>
+            )}
+          </div>
+
+          <CurrencyField
+            label="Preço do pacote (mensal)"
+            suffixText="/mês"
+            value={priceText}
+            onChange={(val) => {
+              setPriceText(val);
+              if (formError) setFormError(null);
+            }}
+            isRequired
+          />
+
+          <PriceSummary
+            items={items}
+            packagePrice={Number.isNaN(parsedPrice) ? NaN : parsedPrice}
+          />
+
+          {formError && (
+            <p
+              className="text-sm font-medium px-3 py-2 rounded-lg"
+              style={{
+                backgroundColor: 'var(--md-sys-color-error-container)',
+                color: 'var(--md-sys-color-on-error-container)',
+              }}
+            >
+              {formError}
+            </p>
+          )}
+
+          <div className="flex items-center justify-end gap-2 pt-2">
+            <Button
+              variant="text"
+              type="button"
+              onPress={() => {
+                if (createMode)
+                  navigate({ pathname: '/catalog/packages', search: preservedSearch });
+                else {
+                  setEditMode(false);
+                  navigate(
+                    {
+                      pathname: `/catalog/packages/view/${numericId}`,
+                      search: preservedSearch,
+                    },
+                    { replace: true }
+                  );
+                }
+              }}
+            >
+              Cancelar
+            </Button>
+            <Button variant="filled" type="submit" isDisabled={saveMutation.isPending}>
+              <Icon className="[--md-icon-size:18px]">Save</Icon>
+              <span>{saveMutation.isPending ? 'Salvando...' : 'Salvar'}</span>
+            </Button>
+          </div>
+        </form>
+      </div>
+    );
+  }
+
+  return (
+    <div className="p-4 flex flex-col gap-4 max-w-2xl">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <IconButton
+            aria-label="Voltar"
+            onPress={() =>
+              navigate({ pathname: '/catalog/packages', search: preservedSearch })
+            }
+          >
+            <Icon>Arrow_Back</Icon>
+          </IconButton>
+          <h3 className="text-xl font-bold truncate">
+            {packageQuery.isPending ? 'Carregando...' : data?.name}
+          </h3>
+        </div>
+
+        {packageQuery.isSuccess && data && (
+          <div className="flex items-center gap-1 shrink-0">
+            {isArchived && (
+              <Button
+                variant="tonal"
+                isDisabled={restoreMutation.isPending}
+                onPress={() => restoreMutation.mutate()}
+              >
+                <Icon className="[--md-icon-size:18px]">Unarchive</Icon>
+                <span>Restaurar</span>
+              </Button>
+            )}
+            <IconButton aria-label="Editar pacote" onPress={() => setEditMode(true)}>
+              <Icon>Edit</Icon>
+            </IconButton>
+            <IconButton
+              aria-label="Excluir pacote"
+              onPress={() => setOpenDeleteDialog(true)}
+            >
+              <Icon>Delete</Icon>
+            </IconButton>
+          </div>
+        )}
+      </div>
+
+      {data && (
+        <>
+          <div
+            className="p-4 flex flex-col gap-3 rounded-xl"
+            style={{ backgroundColor: 'var(--md-sys-color-surface-container)' }}
+          >
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <div>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-lg font-bold">{data.name}</span>
+                  {isArchived && (
+                    <span
+                      className="text-xs font-medium px-2.5 py-0.5 rounded-full"
+                      style={{
+                        backgroundColor: 'var(--md-sys-color-surface-variant)',
+                        color: 'var(--md-sys-color-on-surface-variant)',
+                      }}
+                    >
+                      Arquivado
+                    </span>
+                  )}
+                </div>
+                <p
+                  className="text-2xl font-bold mt-1"
+                  style={{ color: 'var(--md-sys-color-primary)' }}
+                >
+                  {formatBRL(data.base_price)}
+                  <span className="text-sm font-normal opacity-80">/mês</span>
+                </p>
+              </div>
+            </div>
+
+            <PriceSummary items={data.services} packagePrice={data.base_price} />
+          </div>
+
+          <div
+            className="p-4 flex flex-col gap-3 rounded-xl"
+            style={{ backgroundColor: 'var(--md-sys-color-surface-container)' }}
+          >
+            <h4 className="font-semibold text-base">
+              Serviços incluídos ({data.services.length})
+            </h4>
+
+            <div className="flex flex-col gap-2">
+              {data.services.map((item) => (
+                <div
+                  key={item.service_id}
+                  className="flex items-center justify-between gap-3 p-2.5 rounded-xl"
+                  style={{
+                    backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
+                  }}
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div
+                      className="w-10 h-10 rounded-full flex items-center justify-center shrink-0"
+                      style={{
+                        backgroundColor: 'var(--md-sys-color-secondary-container)',
+                        color: 'var(--md-sys-color-on-secondary-container)',
+                      }}
+                    >
+                      <Icon className="[--md-icon-size:20px]">
+                        {item.icon || DEFAULT_SERVICE_ICON}
+                      </Icon>
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="font-medium text-sm truncate">
+                          {item.name ?? `Serviço #${item.service_id}`}
+                        </span>
+                        {item.service_status === 'archived' && (
+                          <span
+                            className="text-[11px] font-medium px-2 py-0.5 rounded-full"
+                            style={{
+                              backgroundColor: 'var(--md-sys-color-surface-variant)',
+                              color: 'var(--md-sys-color-on-surface-variant)',
+                            }}
+                          >
+                            Arquivado
+                          </span>
+                        )}
+                      </div>
+                      <span
+                        className="text-xs"
+                        style={{ color: 'var(--md-sys-color-on-surface-variant)' }}
+                      >
+                        Avulso: {formatBRL(item.base_price ?? 0)}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="text-right shrink-0">
+                    <span
+                      className="inline-block text-xs font-semibold px-2.5 py-1 rounded-full"
+                      style={{
+                        backgroundColor: 'var(--md-sys-color-secondary-container)',
+                        color: 'var(--md-sys-color-on-secondary-container)',
+                      }}
+                    >
+                      {item.amount}× · {formatFrequencyLabel(item.frequency)}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </>
+      )}
+
+      {shouldShowUpdateDate && (
+        <span className="block text-center text-sm pt-2 opacity-75">
+          Última atualização em {data.update_date?.toLocaleDateString()} às{' '}
+          {data.update_date?.toLocaleTimeString().slice(0, -3)}
+        </span>
+      )}
+      {data?.register_date && (
+        <span
+          className={clsx(
+            'block text-center text-sm opacity-75',
+            shouldShowUpdateDate ? 'pb-4' : 'py-2'
+          )}
+        >
+          Registrado em {data.register_date.toLocaleDateString()}
+        </span>
+      )}
+
+      <StylishDialog open={openDeleteDialog} onClose={() => setOpenDeleteDialog(false)}>
+        <h6 className="text-lg font-bold">Excluir "{data?.name}"?</h6>
+        <p className="mt-2 text-sm">
+          Se este modelo nunca foi contratado, ele será excluído permanentemente. Caso já
+          possua pacotes vinculados, será apenas <strong>arquivado</strong> para preservar
+          o histórico.
+        </p>
+        <div className="flex items-center justify-end mt-4 gap-2">
+          <Button variant="text" onPress={() => setOpenDeleteDialog(false)}>
+            Cancelar
+          </Button>
+          <Button
+            variant="filled"
+            color="error"
+            isDisabled={deleteMutation.isPending}
+            onPress={() => deleteMutation.mutate()}
+          >
+            Confirmar
+          </Button>
+        </div>
+      </StylishDialog>
+    </div>
+  );
+}
