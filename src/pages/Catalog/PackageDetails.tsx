@@ -17,8 +17,11 @@ import {
   restorePackageModel,
   savePackageModel,
 } from '@/common/services/catalogService';
+import { getPetsByPackageModel } from '@/common/services/petPackageService';
 import { IPackageModelItem } from '@/common/interfaces/IPackageModel';
+import { ILinkedPetPackage } from '@/common/interfaces/IPetPackage';
 import IService from '@/common/interfaces/IService';
+import { usePetPhotoSrc } from '@/common/hooks/usePetPhotoSrc';
 import { DEFAULT_SERVICE_ICON } from '@/common/serviceIcons';
 import { useSnackbar } from '@/common/contexts/SnackbarContext';
 import CurrencyField from '@/components/Catalog/CurrencyField';
@@ -32,6 +35,100 @@ import {
   parseBRL,
 } from '@/utils/currency';
 import clsx from 'clsx';
+
+function LinkedPetRow({
+  item,
+  modelBasePrice,
+  onOpenPet,
+}: {
+  item: ILinkedPetPackage;
+  modelBasePrice: number;
+  onOpenPet: () => void;
+}) {
+  const { src, handleError } = usePetPhotoSrc(item.dog_picture_path);
+  const isCustomPrice = Math.abs(item.price - modelBasePrice) >= 0.01;
+
+  return (
+    <button
+      type="button"
+      onClick={onOpenPet}
+      className="flex items-center justify-between gap-3 p-2.5 rounded-xl w-full text-left cursor-pointer transition-opacity hover:opacity-90"
+      style={{ backgroundColor: 'var(--md-sys-color-surface-container-lowest)' }}
+    >
+      <div className="flex items-center gap-3 min-w-0">
+        {src ? (
+          <img
+            src={src}
+            alt={item.dog_name}
+            onError={handleError}
+            className="w-10 h-10 rounded-full object-cover shrink-0"
+          />
+        ) : (
+          <div
+            className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 font-semibold text-sm"
+            style={{
+              backgroundColor: 'var(--md-sys-color-primary-container)',
+              color: 'var(--md-sys-color-on-primary-container)',
+            }}
+          >
+            {item.dog_name[0]?.toUpperCase() ?? '?'}
+          </div>
+        )}
+
+        <div className="min-w-0">
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <span className="font-medium text-sm truncate">{item.dog_name}</span>
+            {item.dog_status === 'archived' && (
+              <span
+                className="text-[11px] font-medium px-2 py-0.5 rounded-full"
+                style={{
+                  backgroundColor: 'var(--md-sys-color-surface-variant)',
+                  color: 'var(--md-sys-color-on-surface-variant)',
+                }}
+              >
+                Arquivado
+              </span>
+            )}
+          </div>
+          <span
+            className="text-xs truncate block"
+            style={{ color: 'var(--md-sys-color-on-surface-variant)' }}
+          >
+            {item.breed_name}
+            {item.owners_names.length > 0 ? ` • ${item.owners_names.join(', ')}` : ''}
+          </span>
+        </div>
+      </div>
+
+      <div className="text-right shrink-0">
+        <span
+          className="text-sm font-semibold block"
+          style={{ color: 'var(--md-sys-color-primary)' }}
+        >
+          {formatBRL(item.price)}
+          <span className="text-xs font-normal opacity-80">/mês</span>
+        </span>
+        {isCustomPrice ? (
+          <span
+            className="text-[11px] block"
+            style={{ color: 'var(--md-sys-color-on-surface-variant)' }}
+          >
+            Personalizado
+          </span>
+        ) : (
+          item.start_date && (
+            <span
+              className="text-[11px] block"
+              style={{ color: 'var(--md-sys-color-on-surface-variant)' }}
+            >
+              Desde {item.start_date.toLocaleDateString()}
+            </span>
+          )
+        )}
+      </div>
+    </button>
+  );
+}
 
 export default function PackageDetails({ createMode = false }: { createMode?: boolean }) {
   const { id } = useParams();
@@ -65,6 +162,12 @@ export default function PackageDetails({ createMode = false }: { createMode?: bo
   const activeServicesQuery = useQuery({
     queryKey: ['services', { includeArchived: false, searchQuery: null }],
     queryFn: () => getServices({ includeArchived: false }),
+  });
+
+  const linkedPetsQuery = useQuery({
+    queryKey: ['packageModelPets', numericId],
+    queryFn: () => (numericId !== undefined ? getPetsByPackageModel(numericId) : []),
+    enabled: !createMode && numericId !== undefined && Number.isFinite(numericId),
   });
 
   React.useEffect(() => {
@@ -580,6 +683,41 @@ export default function PackageDetails({ createMode = false }: { createMode?: bo
                 </div>
               ))}
             </div>
+          </div>
+
+          <div
+            className="p-4 flex flex-col gap-3 rounded-xl"
+            style={{ backgroundColor: 'var(--md-sys-color-surface-container)' }}
+          >
+            <h4 className="font-semibold text-base">
+              Pets vinculados ({linkedPetsQuery.data?.length ?? 0})
+            </h4>
+
+            {linkedPetsQuery.isPending ? (
+              <p className="text-sm text-outline">Carregando pets vinculados...</p>
+            ) : linkedPetsQuery.isError ? (
+              <p className="text-sm text-error">
+                Não foi possível carregar os pets vinculados a este pacote.
+              </p>
+            ) : (linkedPetsQuery.data?.length ?? 0) === 0 ? (
+              <p
+                className="text-sm"
+                style={{ color: 'var(--md-sys-color-on-surface-variant)' }}
+              >
+                Nenhum pet está vinculado a este modelo de pacote no momento.
+              </p>
+            ) : (
+              <div className="flex flex-col gap-2">
+                {linkedPetsQuery.data!.map((linkedPet) => (
+                  <LinkedPetRow
+                    key={linkedPet.package_id}
+                    item={linkedPet}
+                    modelBasePrice={data.base_price}
+                    onOpenPet={() => navigate(`/dogdetails/${linkedPet.dog_id}`)}
+                  />
+                ))}
+              </div>
+            )}
           </div>
         </>
       )}

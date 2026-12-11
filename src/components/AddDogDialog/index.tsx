@@ -1,15 +1,26 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { addDog, getBreeds } from '@/common/services/dogService';
 import { getOwners } from '@/common/services/ownerService';
+import { getPackageModels } from '@/common/services/catalogService';
+import { assignPetPackage } from '@/common/services/petPackageService';
 import React, { useState } from 'react';
 import { v4 as uuid4 } from 'uuid';
 import styles from './AddDogDialog.module.css';
 import IOwner from '@/common/interfaces/IOwner';
 import IPet from '@/common/interfaces/IPet';
+import IPackageModel from '@/common/interfaces/IPackageModel';
 import { useNavigate } from 'react-router';
 import { Button, Icon, Radio, RadioGroup, Select, SelectOption, TextField } from 'actify';
 import StylishDialog from '@/components/StylishDialog';
 import PetPhotoPicker from '@/components/PetPhotoPicker';
+import CurrencyField from '@/components/Catalog/CurrencyField';
+import { DEFAULT_SERVICE_ICON } from '@/common/serviceIcons';
+import {
+  formatBRL,
+  formatDecimalInput,
+  formatFrequencyUnit,
+  parseBRL,
+} from '@/utils/currency';
 import { useSnackbar } from '@/common/contexts/SnackbarContext';
 
 const ADD_OWNER_KEY = '__add_owner__';
@@ -39,7 +50,9 @@ export default function AddDogDialog({
   const [showMoreInfo, setShowMoreInfo] = useState(false);
   const [birthday, setBirthday] = useState('');
   const [isPackage, setIsPackage] = useState<'no' | 'yes'>('no');
+  const [selectedPackageModelId, setSelectedPackageModelId] = useState('');
   const [packPrice, setPackPrice] = useState('');
+  const [priceManuallyEdited, setPriceManuallyEdited] = useState(false);
   const [notes, setNotes] = useState('');
 
   const [formError, setFormError] = useState<string | null>(null);
@@ -59,6 +72,18 @@ export default function AddDogDialog({
     queryFn: () => getOwners({ onlyIdAndName: true }),
   });
 
+  const packageModelsQuery = useQuery({
+    queryKey: ['packageModels', { includeArchived: false, searchQuery: null }],
+    queryFn: () => getPackageModels({ includeArchived: false }),
+    enabled: open,
+  });
+
+  const activePackageModels = packageModelsQuery.data ?? [];
+  const selectedPackageModel: IPackageModel | undefined = React.useMemo(
+    () => activePackageModels.find((m) => String(m.id) === selectedPackageModelId),
+    [activePackageModels, selectedPackageModelId]
+  );
+
   const resetForm = React.useCallback(() => {
     setDogName('');
     setDogOwner(initialOwnerId ?? '');
@@ -68,7 +93,9 @@ export default function AddDogDialog({
     setShowMoreInfo(false);
     setBirthday('');
     setIsPackage('no');
+    setSelectedPackageModelId('');
     setPackPrice('');
+    setPriceManuallyEdited(false);
     setNotes('');
     setFormError(null);
   }, [initialOwnerId]);
@@ -95,14 +122,44 @@ export default function AddDogDialog({
   };
 
   const mutation = useMutation({
-    mutationFn: addDog,
-    onSuccess: (_data, variables) => {
+    mutationFn: async (payload: {
+      pet: IPet;
+      packageLink?: { model_id: number; price: number };
+    }) => {
+      await addDog(payload.pet);
+      if (payload.packageLink && payload.pet.id) {
+        try {
+          await assignPetPackage({
+            dog_id: payload.pet.id,
+            model_id: payload.packageLink.model_id,
+            price: payload.packageLink.price,
+          });
+        } catch (err) {
+          console.error('Error linking package to newly created pet:', err);
+          return { packageLinkFailed: true };
+        }
+      }
+      return { packageLinkFailed: false };
+    },
+    onSuccess: (result, variables) => {
       queryClient.invalidateQueries({ queryKey: ['dogos'] });
-      const ownerId = variables.owners?.[0]?.id;
+      const ownerId = variables.pet.owners?.[0]?.id;
       if (ownerId) {
         queryClient.invalidateQueries({ queryKey: ['ownerDogs', ownerId] });
       }
-      openSnackbar(`"${variables.name}" cadastrado com sucesso!`, 'success');
+      if (variables.packageLink) {
+        queryClient.invalidateQueries({ queryKey: ['petPackages', variables.pet.id] });
+        queryClient.invalidateQueries({ queryKey: ['packageModelPets'] });
+        queryClient.invalidateQueries({ queryKey: ['packageModels'] });
+      }
+      if (result.packageLinkFailed) {
+        openSnackbar(
+          `"${variables.pet.name}" foi cadastrado, mas não foi possível vincular o pacote. Tente vincular na tela do pet.`,
+          'neutral'
+        );
+      } else {
+        openSnackbar(`"${variables.pet.name}" cadastrado com sucesso!`, 'success');
+      }
       resetForm();
       onClose();
     },
@@ -162,16 +219,23 @@ export default function AddDogDialog({
       return;
     }
 
-    let parsedPackPrice: number | null = null;
+    let packageLink: { model_id: number; price: number } | undefined;
     if (isPackage === 'yes') {
-      const normalized = packPrice.replace(',', '.').trim();
-      const value = parseFloat(normalized);
-      if (!normalized || Number.isNaN(value) || value <= 0) {
+      const modelIdNum = Number(selectedPackageModelId);
+      if (!selectedPackageModelId || !Number.isFinite(modelIdNum)) {
+        setShowMoreInfo(true);
+        setFormError('Selecione um modelo de pacote para o pet.');
+        return;
+      }
+
+      const value = parseBRL(packPrice);
+      if (Number.isNaN(value) || value < 0) {
         setShowMoreInfo(true);
         setFormError('Informe um valor válido para o pacote.');
         return;
       }
-      parsedPackPrice = value;
+
+      packageLink = { model_id: modelIdNum, price: value };
     }
 
     const breedIdNum = parseInt(dogBreed, 10);
@@ -186,12 +250,12 @@ export default function AddDogDialog({
       owners: [ownerInfo],
       status: 'active',
       birthday: birthday || null,
-      default_pack_price: parsedPackPrice,
+      default_pack_price: null,
       notes: notes.trim() ? notes.trim() : null,
       picture_path: picturePath,
     };
 
-    mutation.mutate(newDog);
+    mutation.mutate({ pet: newDog, packageLink });
   };
 
   const hasOwners = (ownersQuery.data?.length ?? 0) > 0;
@@ -462,7 +526,11 @@ export default function AddDogDialog({
                       value={isPackage}
                       onChange={(value) => {
                         setIsPackage(value as 'no' | 'yes');
-                        if (value === 'no') setPackPrice('');
+                        if (value === 'no') {
+                          setSelectedPackageModelId('');
+                          setPackPrice('');
+                          setPriceManuallyEdited(false);
+                        }
                         if (formError) setFormError(null);
                       }}
                     >
@@ -471,17 +539,107 @@ export default function AddDogDialog({
                     </RadioGroup>
 
                     {isPackage === 'yes' && (
-                      <TextField
-                        label="Valor do Pacote (R$)"
-                        type="number"
-                        value={packPrice}
-                        onChange={(val) => {
-                          setPackPrice(val);
-                          if (formError) setFormError(null);
-                        }}
-                        variant="outlined"
-                        placeholder="0.00"
-                      />
+                      <div className="flex flex-col gap-2.5 mt-1">
+                        {packageModelsQuery.isPending ? (
+                          <span className="text-xs text-outline">
+                            Carregando modelos de pacote...
+                          </span>
+                        ) : activePackageModels.length === 0 ? (
+                          <div
+                            className="flex items-center justify-between gap-3 p-3 rounded-xl text-xs"
+                            style={{
+                              backgroundColor: 'var(--md-sys-color-secondary-container)',
+                              color: 'var(--md-sys-color-on-secondary-container)',
+                            }}
+                          >
+                            <div className="flex items-center gap-2">
+                              <Icon className="[--md-icon-size:1.15rem] shrink-0">Info</Icon>
+                              <span>
+                                Nenhum modelo de pacote ativo cadastrado. Crie um modelo no
+                                catálogo primeiro.
+                              </span>
+                            </div>
+                            <Button
+                              variant="text"
+                              type="button"
+                              onPress={() => {
+                                handleClose();
+                                navigate('/catalog/packages/create');
+                              }}
+                            >
+                              Criar
+                            </Button>
+                          </div>
+                        ) : (
+                          <>
+                            <Select
+                              label="Modelo de pacote"
+                              variant="outlined"
+                              selectedKey={selectedPackageModelId}
+                              onSelectionChange={(key) => {
+                                const nextId = key?.toString() ?? '';
+                                setSelectedPackageModelId(nextId);
+                                if (formError) setFormError(null);
+                                const model = activePackageModels.find(
+                                  (m) => String(m.id) === nextId
+                                );
+                                if (model && (!priceManuallyEdited || !packPrice.trim())) {
+                                  setPackPrice(formatDecimalInput(model.base_price));
+                                }
+                              }}
+                              isRequired
+                            >
+                              {activePackageModels.map((model) => (
+                                <SelectOption key={String(model.id)} textValue={model.name}>
+                                  <div className="flex items-center justify-between gap-4 w-full">
+                                    <span>{model.name}</span>
+                                    <span className="text-xs opacity-75">
+                                      {formatBRL(model.base_price)}/mês
+                                    </span>
+                                  </div>
+                                </SelectOption>
+                              ))}
+                            </Select>
+
+                            {selectedPackageModel &&
+                              selectedPackageModel.services.length > 0 && (
+                                <div className="flex flex-wrap gap-1.5">
+                                  {selectedPackageModel.services.map((item) => (
+                                    <span
+                                      key={item.service_id}
+                                      className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full font-medium"
+                                      style={{
+                                        backgroundColor:
+                                          'var(--md-sys-color-surface-container)',
+                                        color: 'var(--md-sys-color-on-surface-variant)',
+                                      }}
+                                    >
+                                      <Icon className="[--md-icon-size:13px]">
+                                        {item.icon || DEFAULT_SERVICE_ICON}
+                                      </Icon>
+                                      <span>
+                                        {item.amount}× {item.name ?? `#${item.service_id}`}/
+                                        {formatFrequencyUnit(item.frequency)}
+                                      </span>
+                                    </span>
+                                  ))}
+                                </div>
+                              )}
+
+                            <CurrencyField
+                              label="Valor do pacote (mensal)"
+                              suffixText="/mês"
+                              value={packPrice}
+                              onChange={(val) => {
+                                setPackPrice(val);
+                                setPriceManuallyEdited(true);
+                                if (formError) setFormError(null);
+                              }}
+                              isRequired
+                            />
+                          </>
+                        )}
+                      </div>
                     )}
                   </div>
 

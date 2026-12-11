@@ -6,7 +6,8 @@ export type ApiEntity =
   | 'Breed'
   | 'Configuration'
   | 'Service'
-  | 'PackageModel';
+  | 'PackageModel'
+  | 'Package';
 
 export type ApiResponse<T> = {
   success: boolean;

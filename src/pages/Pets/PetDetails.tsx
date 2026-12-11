@@ -6,14 +6,13 @@ import {
   Button,
   Icon,
   IconButton,
-  Radio,
-  RadioGroup,
   Select,
   SelectOption,
   TextField,
 } from 'actify';
 import StylishDialog from '@/components/StylishDialog';
 import PetPhotoPicker from '@/components/PetPhotoPicker';
+import PetPackageSection from '@/components/Packages/PetPackageSection';
 import { useSnackbar } from '@/common/contexts/SnackbarContext';
 import IPet from '@/common/interfaces/IPet';
 import IOwner from '@/common/interfaces/IOwner';
@@ -42,8 +41,6 @@ export default function PetDetails() {
   const [breedId, setBreedId] = React.useState('');
   const [gender, setGender] = React.useState('');
   const [birthday, setBirthday] = React.useState('');
-  const [isPackage, setIsPackage] = React.useState<'yes' | 'no'>('no');
-  const [packPrice, setPackPrice] = React.useState('');
   const [notes, setNotes] = React.useState('');
   const [picturePath, setPicturePath] = React.useState<string | null>(null);
 
@@ -75,8 +72,6 @@ export default function PetDetails() {
       setBreedId(pet.breed_id ? pet.breed_id.toString() : '');
       setGender(pet.gender || 'male');
       setBirthday(pet.birthday || '');
-      setIsPackage(pet.default_pack_price ? 'yes' : 'no');
-      setPackPrice(pet.default_pack_price ? pet.default_pack_price.toString() : '');
       setNotes(pet.notes || '');
       setPicturePath(pet.picture_path || null);
     }
@@ -99,7 +94,7 @@ export default function PetDetails() {
         gender: gender || pet.gender,
         owners: ownerInfo ? [{ id: ownerInfo.id, name: ownerInfo.name }] : pet.owners,
         birthday: birthday || null,
-        default_pack_price: isPackage === 'yes' && packPrice ? parseFloat(packPrice) : null,
+        default_pack_price: pet.default_pack_price ?? null,
         notes: notes ? notes.trim() : null,
         picture_path: picturePath,
       };
@@ -221,10 +216,6 @@ export default function PetDetails() {
                     setBreedId(pet.breed_id ? pet.breed_id.toString() : '');
                     setGender(pet.gender || 'male');
                     setBirthday(pet.birthday || '');
-                    setIsPackage(pet.default_pack_price ? 'yes' : 'no');
-                    setPackPrice(
-                      pet.default_pack_price ? pet.default_pack_price.toString() : ''
-                    );
                     setNotes(pet.notes || '');
                     setPicturePath(pet.picture_path || null);
                   }
@@ -393,57 +384,7 @@ export default function PetDetails() {
         </div>
 
         {/* Package & Billing Surface Box */}
-        <div className="rounded-lg p-4" style={boxesStyle}>
-          <h6 className="font-semibold text-lg mb-3">Pacote & Mensalidade</h6>
-          {editMode ? (
-            <div className="flex flex-col gap-3">
-              <label className="text-sm font-medium text-on-surface select-none">
-                Faz parte de um pacote?
-              </label>
-              <RadioGroup
-                name="isFromAPackage"
-                orientation="horizontal"
-                value={isPackage}
-                onChange={(val) => setIsPackage(val as 'yes' | 'no')}
-              >
-                <Radio value="no">Não</Radio>
-                <Radio value="yes">Sim</Radio>
-              </RadioGroup>
-
-              {isPackage === 'yes' && (
-                <TextField
-                  label="Valor do Pacote (R$)"
-                  type="number"
-                  value={packPrice}
-                  onChange={(val) => setPackPrice(val)}
-                  variant="outlined"
-                  placeholder="0.00"
-                />
-              )}
-            </div>
-          ) : (
-            <div className="flex flex-col gap-2">
-              <div>
-                <span className="text-xs text-outline block font-medium">
-                  Possui Pacote Ativo
-                </span>
-                <span className="text-base font-semibold">
-                  {pet.default_pack_price ? 'Sim' : 'Não'}
-                </span>
-              </div>
-              {pet.default_pack_price && (
-                <div className="mt-1">
-                  <span className="text-xs text-outline block font-medium">
-                    Valor do Pacote
-                  </span>
-                  <span className="text-lg font-bold text-primary">
-                    R$ {pet.default_pack_price.toFixed(2)}
-                  </span>
-                </div>
-              )}
-            </div>
-          )}
-        </div>
+        <PetPackageSection pet={pet} />
 
         {/* Future Extensibility Container: History & Logs */}
         <div className="rounded-lg p-4" style={boxesStyle}>
@@ -452,8 +393,7 @@ export default function PetDetails() {
             <span className="text-xs text-outline">Em breve</span>
           </div>
           <p className="text-sm text-outline">
-            Registros de banhos, tosas, histórico de pacotes e frequência serão exibidos nesta
-            área.
+            Registros de banhos, tosas, agendamentos e frequência serão exibidos nesta área.
           </p>
         </div>
 
