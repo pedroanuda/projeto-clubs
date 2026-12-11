@@ -28,10 +28,17 @@ export default function PetPackageSection({ pet }: PetPackageSectionProps) {
   const queryClient = useQueryClient();
   const { openSnackbar } = useSnackbar();
 
-  const [dialogMode, setDialogMode] = React.useState<PetPackageDialogMode | null>(null);
+  const [dialogOpen, setDialogOpen] = React.useState(false);
+  const [dialogMode, setDialogMode] = React.useState<PetPackageDialogMode>('assign');
   const [useLegacyPrice, setUseLegacyPrice] = React.useState(false);
   const [openCompleteDialog, setOpenCompleteDialog] = React.useState(false);
   const [openDeleteDialog, setOpenDeleteDialog] = React.useState(false);
+
+  const openPackageDialog = (mode: PetPackageDialogMode, legacyPrice = false) => {
+    setUseLegacyPrice(legacyPrice);
+    setDialogMode(mode);
+    setDialogOpen(true);
+  };
 
   const dogId = pet.id ?? '';
 
@@ -119,13 +126,7 @@ export default function PetPackageSection({ pet }: PetPackageSectionProps) {
         </div>
 
         {!activePackage && !packagesQuery.isPending && (
-          <Button
-            variant="tonal"
-            onPress={() => {
-              setUseLegacyPrice(false);
-              setDialogMode('assign');
-            }}
-          >
+          <Button variant="tonal" onPress={() => openPackageDialog('assign')}>
             <Icon className="[--md-icon-size:18px]">Add</Icon>
             <span>Vincular pacote</span>
           </Button>
@@ -218,11 +219,11 @@ export default function PetPackageSection({ pet }: PetPackageSectionProps) {
           )}
 
           <div className="flex items-center gap-2 flex-wrap pt-2 border-t border-outline-variant/50">
-            <Button variant="tonal" onPress={() => setDialogMode('edit-price')}>
+            <Button variant="tonal" onPress={() => openPackageDialog('edit-price')}>
               <Icon className="[--md-icon-size:18px]">Edit</Icon>
               <span>Editar valor</span>
             </Button>
-            <Button variant="outlined" onPress={() => setDialogMode('switch')}>
+            <Button variant="outlined" onPress={() => openPackageDialog('switch')}>
               <Icon className="[--md-icon-size:18px]">Swap_Horiz</Icon>
               <span>Trocar pacote</span>
             </Button>
@@ -263,13 +264,7 @@ export default function PetPackageSection({ pet }: PetPackageSectionProps) {
                   </p>
                 </div>
               </div>
-              <Button
-                variant="filled"
-                onPress={() => {
-                  setUseLegacyPrice(true);
-                  setDialogMode('assign');
-                }}
-              >
+              <Button variant="filled" onPress={() => openPackageDialog('assign', true)}>
                 Vincular a um modelo
               </Button>
             </div>
@@ -328,9 +323,9 @@ export default function PetPackageSection({ pet }: PetPackageSectionProps) {
       )}
 
       <PetPackageDialog
-        open={dialogMode !== null}
-        onClose={() => setDialogMode(null)}
-        mode={dialogMode ?? 'assign'}
+        open={dialogOpen}
+        onClose={() => setDialogOpen(false)}
+        mode={dialogMode}
         dogId={dogId}
         dogName={pet.name}
         activePackage={activePackage}
