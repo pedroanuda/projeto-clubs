@@ -6,6 +6,11 @@ import OwnerDetails from './Owners/OwnerDetails';
 import WatchingPets from './Pets/WatchingPets';
 import ProviderPage from './ProviderPage';
 import ErrorPage from './ErrorPage';
+import Catalog from './Catalog';
+import WatchingServices from './Catalog/WatchingServices';
+import ServiceDetails from './Catalog/ServiceDetails';
+import WatchingPackages from './Catalog/WatchingPackages';
+import PackageDetails from './Catalog/PackageDetails';
 
 export {
   Configs,
@@ -16,4 +21,9 @@ export {
   WatchingPets,
   ProviderPage,
   ErrorPage,
+  Catalog,
+  WatchingServices,
+  ServiceDetails,
+  WatchingPackages,
+  PackageDetails,
 };

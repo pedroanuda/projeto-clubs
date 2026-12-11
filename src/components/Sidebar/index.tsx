@@ -14,7 +14,7 @@ export interface SecaoAttr {
   /** That's what the name of the section will be. */
   sectionName: string;
   /** That's the icon which will be displayed with the name of the section. */
-  icon: JSX.Element;
+  icon: JSX.Element | string;
   /** That's the link which the user will be taken to when clicking on the section. */
   link?: string;
 }

@@ -18,6 +18,11 @@ export default function ProviderPage() {
       icon: <PersonIcon />,
       link: '/owners',
     },
+    {
+      sectionName: 'Serviços',
+      icon: 'content_cut',
+      link: '/catalog',
+    },
     // TODO: descomentar quando seções forem adicionadas efetivamente
     // {
     //   sectionName: "Agenda",

@@ -1,6 +1,12 @@
 import { invoke } from '@tauri-apps/api/core';
 
-export type ApiEntity = 'Pet' | 'Owner' | 'Breed' | 'Configuration';
+export type ApiEntity =
+  | 'Pet'
+  | 'Owner'
+  | 'Breed'
+  | 'Configuration'
+  | 'Service'
+  | 'PackageModel';
 
 export type ApiResponse<T> = {
   success: boolean;
