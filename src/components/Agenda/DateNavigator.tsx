@@ -17,6 +17,16 @@ interface DateNavigatorProps {
   weekSummary: IDaySummary[];
 }
 
+const WEEK_STRIP_STORAGE_KEY = 'agenda.weekStripExpanded';
+
+function readInitialWeekExpanded(): boolean {
+  try {
+    return window.localStorage.getItem(WEEK_STRIP_STORAGE_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+
 export default function DateNavigator({
   selectedDate,
   onChangeDate,
@@ -25,6 +35,19 @@ export default function DateNavigator({
   const today = todayIso();
   const weekStart = startOfWeekIso(selectedDate);
   const [calendarAnchor, setCalendarAnchor] = React.useState<HTMLElement | null>(null);
+  const [weekExpanded, setWeekExpanded] = React.useState<boolean>(readInitialWeekExpanded);
+
+  const toggleWeekStrip = () => {
+    setWeekExpanded((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(WEEK_STRIP_STORAGE_KEY, String(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  };
 
   const summaryMap = React.useMemo(() => {
     const map = new Map<string, IDaySummary>();
@@ -49,7 +72,7 @@ export default function DateNavigator({
   );
 
   return (
-    <div className="flex flex-col gap-2.5">
+    <div className="flex flex-col">
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div className="flex items-center gap-1">
           <IconButton
@@ -81,12 +104,37 @@ export default function DateNavigator({
           </IconButton>
         </div>
 
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1.5">
           {selectedDate !== today && (
             <Button variant="tonal" onPress={() => onChangeDate(today)}>
               Hoje
             </Button>
           )}
+          <button
+            type="button"
+            onClick={toggleWeekStrip}
+            aria-expanded={weekExpanded}
+            aria-label={weekExpanded ? 'Recolher faixa da semana' : 'Mostrar faixa da semana'}
+            title={weekExpanded ? 'Recolher semana' : 'Mostrar semana'}
+            className="inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1.5 rounded-full border cursor-pointer transition-colors hover:opacity-85"
+            style={{
+              backgroundColor: weekExpanded
+                ? 'var(--md-sys-color-secondary-container)'
+                : 'var(--md-sys-color-surface-container-lowest)',
+              color: weekExpanded
+                ? 'var(--md-sys-color-on-secondary-container)'
+                : 'var(--md-sys-color-on-surface-variant)',
+              borderColor: weekExpanded
+                ? 'transparent'
+                : 'var(--md-sys-color-outline-variant)',
+            }}
+          >
+            <Icon className="[--md-icon-size:16px]">Date_Range</Icon>
+            <span>Semana</span>
+            <Icon className="[--md-icon-size:16px]">
+              {weekExpanded ? 'Expand_Less' : 'Expand_More'}
+            </Icon>
+          </button>
         </div>
       </div>
 
@@ -120,53 +168,55 @@ export default function DateNavigator({
         />
       </Popover>
 
-      {/* Faixa da semana */}
-      <div className="grid grid-cols-7 gap-1.5">
-        {weekDays.map((d) => {
-          const isSelected = d.iso === selectedDate;
-          const isToday = d.iso === today;
-          const total = d.summary?.total ?? 0;
+      {/* Faixa da semana (recolhível) */}
+      {weekExpanded && (
+        <div className="grid grid-cols-7 gap-1.5 mt-2.5">
+          {weekDays.map((d) => {
+            const isSelected = d.iso === selectedDate;
+            const isToday = d.iso === today;
+            const total = d.summary?.total ?? 0;
 
-          return (
-            <button
-              key={d.iso}
-              type="button"
-              onClick={() => onChangeDate(d.iso)}
-              className="flex flex-col items-center py-1.5 px-1 rounded-xl border transition-colors cursor-pointer"
-              style={{
-                backgroundColor: isSelected
-                  ? 'var(--md-sys-color-primary-container)'
-                  : 'var(--md-sys-color-surface-container-lowest)',
-                color: isSelected
-                  ? 'var(--md-sys-color-on-primary-container)'
-                  : 'var(--md-sys-color-on-surface)',
-                borderColor: isSelected
-                  ? 'var(--md-sys-color-primary)'
-                  : isToday
-                    ? 'var(--md-sys-color-outline)'
-                    : 'var(--md-sys-color-outline-variant)',
-              }}
-            >
-              <span className="text-[11px] uppercase opacity-80">{d.short}</span>
-              <span className="text-sm font-bold leading-tight">{d.dayNum}</span>
-              <span
-                className="text-[10px] font-semibold mt-0.5 min-h-[14px]"
+            return (
+              <button
+                key={d.iso}
+                type="button"
+                onClick={() => onChangeDate(d.iso)}
+                className="flex flex-col items-center py-1.5 px-1 rounded-xl border transition-colors cursor-pointer"
                 style={{
-                  color:
-                    total > 0
-                      ? isSelected
-                        ? 'var(--md-sys-color-on-primary-container)'
-                        : 'var(--md-sys-color-primary)'
-                      : 'var(--md-sys-color-on-surface-variant)',
-                  opacity: total > 0 ? 1 : 0.45,
+                  backgroundColor: isSelected
+                    ? 'var(--md-sys-color-primary-container)'
+                    : 'var(--md-sys-color-surface-container-lowest)',
+                  color: isSelected
+                    ? 'var(--md-sys-color-on-primary-container)'
+                    : 'var(--md-sys-color-on-surface)',
+                  borderColor: isSelected
+                    ? 'var(--md-sys-color-primary)'
+                    : isToday
+                      ? 'var(--md-sys-color-outline)'
+                      : 'var(--md-sys-color-outline-variant)',
                 }}
               >
-                {total > 0 ? total : '–'}
-              </span>
-            </button>
-          );
-        })}
-      </div>
+                <span className="text-[11px] uppercase opacity-80">{d.short}</span>
+                <span className="text-sm font-bold leading-tight">{d.dayNum}</span>
+                <span
+                  className="text-[10px] font-semibold mt-0.5 min-h-[14px]"
+                  style={{
+                    color:
+                      total > 0
+                        ? isSelected
+                          ? 'var(--md-sys-color-on-primary-container)'
+                          : 'var(--md-sys-color-primary)'
+                        : 'var(--md-sys-color-on-surface-variant)',
+                    opacity: total > 0 ? 1 : 0.45,
+                  }}
+                >
+                  {total > 0 ? total : '–'}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
