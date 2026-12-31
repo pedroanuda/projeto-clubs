@@ -11,6 +11,35 @@ use crate::{
     },
 };
 
+pub fn resolve_cycle_config(dto: &PackageModelDto) -> Result<(String, Option<i64>), String> {
+    let cycle_type = dto
+        .cycle_type
+        .as_deref()
+        .unwrap_or("monthly")
+        .trim()
+        .to_string();
+
+    if cycle_type != "monthly" && cycle_type != "visits" {
+        return Err("Perfil de ciclo inválido. Use 'monthly' ou 'visits'.".to_string());
+    }
+
+    if cycle_type == "visits" {
+        let quota = dto.visits_quota.unwrap_or_else(|| {
+            dto.services
+                .iter()
+                .map(|s| s.amount)
+                .max()
+                .unwrap_or(1)
+        });
+        if quota < 1 {
+            return Err("A cota de vindas do ciclo deve ser pelo menos 1.".to_string());
+        }
+        Ok((cycle_type, Some(quota)))
+    } else {
+        Ok((cycle_type, None))
+    }
+}
+
 pub fn validate_package_model(dto: &PackageModelDto) -> Result<(), String> {
     if dto.name.trim().is_empty() {
         return Err("O nome do pacote é obrigatório.".to_string());
@@ -24,6 +53,8 @@ pub fn validate_package_model(dto: &PackageModelDto) -> Result<(), String> {
         return Err("Inclua pelo menos um serviço no pacote.".to_string());
     }
 
+    let (cycle_type, _) = resolve_cycle_config(dto)?;
+
     let mut seen_ids = HashSet::new();
     for item in &dto.services {
         if !seen_ids.insert(item.service_id) {
@@ -34,7 +65,13 @@ pub fn validate_package_model(dto: &PackageModelDto) -> Result<(), String> {
             return Err("A quantidade de cada serviço deve ser pelo menos 1.".to_string());
         }
 
-        if item.frequency != "monthly" && item.frequency != "weekly" {
+        if cycle_type == "visits" {
+            if item.frequency != "cycle" && item.frequency != "monthly" {
+                return Err(
+                    "Em pacotes por vindas, use frequência 'cycle' para os serviços.".to_string(),
+                );
+            }
+        } else if item.frequency != "monthly" && item.frequency != "weekly" {
             return Err("Frequência inválida. Use 'monthly' ou 'weekly'.".to_string());
         }
     }
@@ -96,16 +133,38 @@ pub async fn register_package_model(
     dto: &PackageModelDto,
 ) -> Result<ApiResponse<i64>, ApiResponse> {
     validate_package_model(dto).map_err(|msg| ApiResponse::error(&msg))?;
+    let (cycle_type, visits_quota) =
+        resolve_cycle_config(dto).map_err(|msg| ApiResponse::error(&msg))?;
 
-    let id = repository::insert_package_model(dto.name.trim(), dto.base_price, &dto.services)
-        .await
-        .map_err(|e| ApiResponse::error(&e.to_string()))?;
+    let normalized_services: Vec<PackageModelServiceDto> = dto
+        .services
+        .iter()
+        .cloned()
+        .map(|mut s| {
+            if cycle_type == "visits" {
+                s.frequency = "cycle".to_string();
+            }
+            s
+        })
+        .collect();
+
+    let id = repository::insert_package_model(
+        dto.name.trim(),
+        dto.base_price,
+        &cycle_type,
+        visits_quota,
+        &normalized_services,
+    )
+    .await
+    .map_err(|e| ApiResponse::error(&e.to_string()))?;
 
     Ok(ApiResponse::success(id))
 }
 
 pub async fn update_package_model(dto: &PackageModelDto) -> Result<ApiResponse, ApiResponse> {
     validate_package_model(dto).map_err(|msg| ApiResponse::error(&msg))?;
+    let (cycle_type, visits_quota) =
+        resolve_cycle_config(dto).map_err(|msg| ApiResponse::error(&msg))?;
 
     let id = dto
         .id
@@ -121,9 +180,28 @@ pub async fn update_package_model(dto: &PackageModelDto) -> Result<ApiResponse, 
         ));
     }
 
-    repository::update_package_model(id, dto.name.trim(), dto.base_price, &dto.services)
-        .await
-        .map_err(|e| ApiResponse::error(&e.to_string()))?;
+    let normalized_services: Vec<PackageModelServiceDto> = dto
+        .services
+        .iter()
+        .cloned()
+        .map(|mut s| {
+            if cycle_type == "visits" {
+                s.frequency = "cycle".to_string();
+            }
+            s
+        })
+        .collect();
+
+    repository::update_package_model(
+        id,
+        dto.name.trim(),
+        dto.base_price,
+        &cycle_type,
+        visits_quota,
+        &normalized_services,
+    )
+    .await
+    .map_err(|e| ApiResponse::error(&e.to_string()))?;
 
     Ok(ApiResponse::success(None))
 }
@@ -195,11 +273,25 @@ mod tests {
             id: None,
             name: "Mensal Básico".to_string(),
             base_price: 200.0,
+            cycle_type: Some("monthly".to_string()),
+            visits_quota: None,
             status: None,
             register_date: None,
             update_date: None,
             services: vec![sample_item(1)],
         }
+    }
+
+    #[test]
+    fn validates_visits_package() {
+        let mut p = sample_package();
+        p.cycle_type = Some("visits".to_string());
+        p.visits_quota = Some(4);
+        p.services[0].frequency = "cycle".to_string();
+        assert!(validate_package_model(&p).is_ok());
+
+        p.visits_quota = Some(0);
+        assert!(validate_package_model(&p).is_err());
     }
 
     #[test]

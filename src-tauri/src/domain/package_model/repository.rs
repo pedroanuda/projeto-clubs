@@ -13,7 +13,7 @@ pub async fn list_package_models(
     let pool = db::get_pool();
 
     let mut query = String::from(
-        "SELECT id, name, base_price, status, register_date, update_date FROM PackageModel WHERE 1=1",
+        "SELECT id, name, base_price, cycle_type, visits_quota, status, register_date, update_date FROM PackageModel WHERE 1=1",
     );
 
     if !include_archived {
@@ -60,7 +60,7 @@ pub async fn get_package_model_by_id(id: i64) -> Result<PackageModel, sqlx::Erro
     let pool = db::get_pool();
 
     sqlx::query_as::<_, PackageModel>(
-        "SELECT id, name, base_price, status, register_date, update_date FROM PackageModel WHERE id = $1",
+        "SELECT id, name, base_price, cycle_type, visits_quota, status, register_date, update_date FROM PackageModel WHERE id = $1",
     )
     .bind(id)
     .fetch_one(pool)
@@ -106,16 +106,21 @@ pub async fn exists_package_model(id: i64) -> Result<bool, sqlx::Error> {
 pub async fn insert_package_model(
     name: &str,
     base_price: f64,
+    cycle_type: &str,
+    visits_quota: Option<i64>,
     services: &[PackageModelServiceDto],
 ) -> Result<i64, sqlx::Error> {
     let pool = db::get_pool();
     let mut tx = pool.begin().await?;
 
     let result = sqlx::query(
-        "INSERT INTO PackageModel (name, base_price, status) VALUES ($1, $2, 'active')",
+        "INSERT INTO PackageModel (name, base_price, cycle_type, visits_quota, status)
+         VALUES ($1, $2, $3, $4, 'active')",
     )
     .bind(name)
     .bind(base_price)
+    .bind(cycle_type)
+    .bind(visits_quota)
     .execute(&mut *tx)
     .await?;
 
@@ -142,17 +147,25 @@ pub async fn update_package_model(
     id: i64,
     name: &str,
     base_price: f64,
+    cycle_type: &str,
+    visits_quota: Option<i64>,
     services: &[PackageModelServiceDto],
 ) -> Result<(), sqlx::Error> {
     let pool = db::get_pool();
     let mut tx = pool.begin().await?;
 
-    sqlx::query("UPDATE PackageModel SET name = $1, base_price = $2 WHERE id = $3")
-        .bind(name)
-        .bind(base_price)
-        .bind(id)
-        .execute(&mut *tx)
-        .await?;
+    sqlx::query(
+        "UPDATE PackageModel
+         SET name = $1, base_price = $2, cycle_type = $3, visits_quota = $4
+         WHERE id = $5",
+    )
+    .bind(name)
+    .bind(base_price)
+    .bind(cycle_type)
+    .bind(visits_quota)
+    .bind(id)
+    .execute(&mut *tx)
+    .await?;
 
     sqlx::query("DELETE FROM PackageModel_Service WHERE package_model_id = $1")
         .bind(id)

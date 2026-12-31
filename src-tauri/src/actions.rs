@@ -6,7 +6,10 @@ mod catalog_service;
 mod configuration;
 mod owner;
 mod package_model;
+mod payment;
 mod pet;
+mod pet_package;
+mod scheduling;
 
 #[derive(Serialize)]
 pub struct ApiResponse<T = ()> {
@@ -46,6 +49,9 @@ pub enum Action {
     Configuration(configuration::ConfigurationAction),
     Service(catalog_service::ServiceAction),
     PackageModel(package_model::PackageModelAction),
+    Package(pet_package::PackageAction),
+    Scheduling(scheduling::SchedulingAction),
+    Payment(payment::PaymentAction),
 }
 
 pub async fn handle(payload: Value) -> Result<Value, Value> {
@@ -58,6 +64,9 @@ pub async fn handle(payload: Value) -> Result<Value, Value> {
         Action::Configuration(act) => configuration::handle(act).await,
         Action::Service(act) => catalog_service::handle(act).await,
         Action::PackageModel(act) => package_model::handle(act).await,
+        Action::Package(act) => pet_package::handle(act).await,
+        Action::Scheduling(act) => scheduling::handle(act).await,
+        Action::Payment(act) => payment::handle(act).await,
     }
     .map_err(|e| json!(e))
 }

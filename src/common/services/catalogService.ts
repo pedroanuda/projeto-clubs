@@ -1,6 +1,7 @@
 import api from '@/common/api';
 import IPackageModel from '@/common/interfaces/IPackageModel';
 import IService from '@/common/interfaces/IService';
+import { parseSqliteDate } from '@/utils/date';
 
 export interface DeleteOutcome {
   archived: boolean;
@@ -9,12 +10,6 @@ export interface DeleteOutcome {
 export interface ListCatalogParams {
   includeArchived?: boolean;
   search?: string | null;
-}
-
-function parseSqliteDate(raw?: string | null): Date | null {
-  if (!raw) return null;
-  const parsed = new Date(raw.replace(' ', 'T') + 'Z');
-  return Number.isNaN(parsed.valueOf()) ? null : parsed;
 }
 
 function hydrateDates<T extends { register_date?: unknown; update_date?: unknown }>(
@@ -90,6 +85,8 @@ export async function addPackageModel(pkg: IPackageModel): Promise<number> {
   return api.create<number>('PackageModel', {
     name: pkg.name.trim(),
     base_price: pkg.base_price,
+    cycle_type: pkg.cycle_type ?? 'monthly',
+    visits_quota: pkg.cycle_type === 'visits' ? (pkg.visits_quota ?? null) : null,
     services: pkg.services.map((item) => ({
       service_id: item.service_id,
       amount: item.amount,
@@ -103,6 +100,8 @@ export async function savePackageModel(pkg: IPackageModel): Promise<void> {
     id: pkg.id,
     name: pkg.name.trim(),
     base_price: pkg.base_price,
+    cycle_type: pkg.cycle_type ?? 'monthly',
+    visits_quota: pkg.cycle_type === 'visits' ? (pkg.visits_quota ?? null) : null,
     services: pkg.services.map((item) => ({
       service_id: item.service_id,
       amount: item.amount,

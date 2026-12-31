@@ -1,10 +1,15 @@
 import { Icon, IconButton, SegmentedButton, SegmentedButtonSet } from 'actify';
-import { IPackageModelItem, PackageFrequency } from '@/common/interfaces/IPackageModel';
+import {
+  IPackageModelItem,
+  PackageCycleType,
+  PackageFrequency,
+} from '@/common/interfaces/IPackageModel';
 import { DEFAULT_SERVICE_ICON } from '@/common/serviceIcons';
-import { formatBRL } from '@/utils/currency';
+import { formatBRL, formatCycleUnit } from '@/utils/currency';
 
 interface PackageItemRowProps {
   item: IPackageModelItem;
+  cycleType?: PackageCycleType;
   onAmountChange: (amount: number) => void;
   onFrequencyChange: (frequency: PackageFrequency) => void;
   onRemove: () => void;
@@ -12,13 +17,16 @@ interface PackageItemRowProps {
 
 export default function PackageItemRow({
   item,
+  cycleType = 'monthly',
   onAmountChange,
   onFrequencyChange,
   onRemove,
 }: PackageItemRowProps) {
   const isArchived = item.service_status === 'archived';
   const unitPrice = item.base_price ?? 0;
-  const monthlySubtotal = unitPrice * item.amount * (item.frequency === 'weekly' ? 4 : 1);
+  const subtotal =
+    unitPrice * item.amount * (cycleType === 'monthly' && item.frequency === 'weekly' ? 4 : 1);
+  const unitLabel = formatCycleUnit(cycleType);
 
   return (
     <div
@@ -60,7 +68,7 @@ export default function PackageItemRow({
               className="text-xs"
               style={{ color: 'var(--md-sys-color-on-surface-variant)' }}
             >
-              {formatBRL(unitPrice)} un. · {formatBRL(monthlySubtotal)}/mês avulso
+              {formatBRL(unitPrice)} un. · {formatBRL(subtotal)}/{unitLabel} avulso
             </span>
           </div>
         </div>
@@ -98,22 +106,34 @@ export default function PackageItemRow({
           </IconButton>
         </div>
 
-        <SegmentedButtonSet>
-          <div role="group" className="h-9 grid grid-flow-col auto-rows-auto">
-            <SegmentedButton
-              label="Semanal"
-              selected={item.frequency === 'weekly'}
-              onPress={() => onFrequencyChange('weekly')}
-              className="rounded-l-full"
-            />
-            <SegmentedButton
-              label="Mensal"
-              selected={item.frequency === 'monthly'}
-              onPress={() => onFrequencyChange('monthly')}
-              className="rounded-r-full"
-            />
-          </div>
-        </SegmentedButtonSet>
+        {cycleType === 'visits' ? (
+          <span
+            className="text-xs font-medium px-2.5 py-1 rounded-full"
+            style={{
+              backgroundColor: 'var(--md-sys-color-surface-container)',
+              color: 'var(--md-sys-color-on-surface-variant)',
+            }}
+          >
+            por ciclo
+          </span>
+        ) : (
+          <SegmentedButtonSet>
+            <div role="group" className="h-9 grid grid-flow-col auto-rows-auto">
+              <SegmentedButton
+                label="Semanal"
+                selected={item.frequency === 'weekly'}
+                onPress={() => onFrequencyChange('weekly')}
+                className="rounded-l-full"
+              />
+              <SegmentedButton
+                label="Mensal"
+                selected={item.frequency === 'monthly'}
+                onPress={() => onFrequencyChange('monthly')}
+                className="rounded-r-full"
+              />
+            </div>
+          </SegmentedButtonSet>
+        )}
       </div>
     </div>
   );

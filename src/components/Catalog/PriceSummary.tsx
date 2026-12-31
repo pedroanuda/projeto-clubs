@@ -1,14 +1,20 @@
 import { Icon } from 'actify';
-import { IPackageModelItem } from '@/common/interfaces/IPackageModel';
-import { estimateMonthlyStandalone, formatBRL } from '@/utils/currency';
+import { IPackageModelItem, PackageCycleType } from '@/common/interfaces/IPackageModel';
+import { estimateStandalonePrice, formatBRL, formatCycleUnit } from '@/utils/currency';
 
 interface PriceSummaryProps {
   items: IPackageModelItem[];
   packagePrice: number;
+  cycleType?: PackageCycleType;
 }
 
-export default function PriceSummary({ items, packagePrice }: PriceSummaryProps) {
-  const standalone = estimateMonthlyStandalone(items);
+export default function PriceSummary({
+  items,
+  packagePrice,
+  cycleType = 'monthly',
+}: PriceSummaryProps) {
+  const standalone = estimateStandalonePrice(items, cycleType);
+  const unitLabel = formatCycleUnit(cycleType);
   const hasValidPrice = Number.isFinite(packagePrice) && packagePrice >= 0;
 
   let tone: 'savings' | 'neutral' | 'warning' = 'neutral';
@@ -58,9 +64,11 @@ export default function PriceSummary({ items, packagePrice }: PriceSummaryProps)
           className="text-xs font-medium"
           style={{ color: 'var(--md-sys-color-on-surface-variant)' }}
         >
-          Valor avulso estimado (mensal)
+          Valor avulso estimado ({cycleType === 'visits' ? 'por ciclo' : 'mensal'})
         </span>
-        <span className="text-sm font-semibold">{formatBRL(standalone)}/mês</span>
+        <span className="text-sm font-semibold">
+          {formatBRL(standalone)}/{unitLabel}
+        </span>
       </div>
 
       {standalone > 0 && hasValidPrice && (
@@ -77,7 +85,9 @@ export default function PriceSummary({ items, packagePrice }: PriceSummaryProps)
         className="text-[11px]"
         style={{ color: 'var(--md-sys-color-on-surface-variant)' }}
       >
-        Serviços semanais são estimados como 4 ocorrências por mês.
+        {cycleType === 'visits'
+          ? 'Valor calculado com base na quantidade de cada serviço no ciclo.'
+          : 'Serviços semanais são estimados como 4×/mês (podendo variar para 5 em meses mais longos).'}
       </span>
     </div>
   );

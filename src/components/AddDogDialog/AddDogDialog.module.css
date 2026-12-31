@@ -17,7 +17,6 @@
   padding-right: 0.375rem;
   padding-bottom: 0.25rem;
   scrollbar-gutter: stable;
-  scrollbar-width: thin;
 }
 
 .scrollArea > * {

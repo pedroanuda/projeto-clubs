@@ -11,6 +11,8 @@ import WatchingServices from './Catalog/WatchingServices';
 import ServiceDetails from './Catalog/ServiceDetails';
 import WatchingPackages from './Catalog/WatchingPackages';
 import PackageDetails from './Catalog/PackageDetails';
+import Agenda from './Agenda';
+import SchedulingDetails from './Agenda/SchedulingDetails';
 
 export {
   Configs,
@@ -26,4 +28,6 @@ export {
   ServiceDetails,
   WatchingPackages,
   PackageDetails,
+  Agenda,
+  SchedulingDetails,
 };

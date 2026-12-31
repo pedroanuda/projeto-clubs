@@ -1,6 +1,6 @@
 import Sidebar, { SecaoAttr } from '@/components/Sidebar';
 import { Outlet } from 'react-router';
-import { DogFoot, PersonIcon } from '@/common/icons';
+import { AgendaBook, DogFoot, PersonIcon } from '@/common/icons';
 import AppBar from '@/components/AppBar';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { SnackbarProvider } from '@/common/contexts/SnackbarContext';
@@ -19,16 +19,16 @@ export default function ProviderPage() {
       link: '/owners',
     },
     {
+      sectionName: 'Agenda',
+      icon: <AgendaBook />,
+      link: '/agenda',
+    },
+    {
       sectionName: 'Serviços',
       icon: 'content_cut',
       link: '/catalog',
     },
     // TODO: descomentar quando seções forem adicionadas efetivamente
-    // {
-    //   sectionName: "Agenda",
-    //   icon: <AgendaBook />,
-    //   link: "/agenda"
-    // },
     // {
     //   sectionName: "Estatísticas",
     //   icon: <StatisticsIcon />,
