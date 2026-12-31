@@ -41,7 +41,7 @@
   },
   "productName": "Projeto Clubs",
   "mainBinaryName": "Projeto Clubs",
-  "version": "0.3.0",
+  "version": "0.5.1",
   "identifier": "com.pedroanuda.projectclubs",
   "plugins": {},
   "app": {

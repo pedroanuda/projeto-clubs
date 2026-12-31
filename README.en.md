@@ -17,6 +17,7 @@ One of the future plans for the project is to provide reports and indicators to 
 
 - **Pets**: registration with photo, breed, gender, date of birth, package price, and notes, plus search and archiving.
 - **Owners**: client records with multiple phone numbers, email, addresses, notes, and linked pets.
+- **Services & Packages**: catalog of individual services (with icon and price) and package models (combining services with quantity, weekly/monthly frequency, and savings estimate), plus archiving.
 - **Settings**: light/dark theme toggle.
 
 ## Technologies

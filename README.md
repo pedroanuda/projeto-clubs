@@ -17,6 +17,7 @@ Um dos planos futuros do projeto é oferecer relatórios e indicadores para ajud
 
 - **Pets**: cadastro com foto, raça, sexo, data de nascimento, valor de pacote e observações, além de busca e arquivamento.
 - **Donos**: cadastro de tutores com múltiplos telefones, e-mail, endereços, anotações e vínculo com seus pets.
+- **Serviços e Pacotes**: cadastro de serviços avulsos (com ícone e preço) e modelos de pacote (combinando serviços com quantidade, frequência semanal/mensal e cálculo de economia), além de arquivamento.
 - **Configurações**: alternância de tema claro/escuro.
 
 ## Tecnologias
