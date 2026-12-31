@@ -189,7 +189,11 @@ export default function Agenda() {
       if (s.payment_status === 'pending') {
         initialItems.push({ item_type: 'scheduling', scheduling_id: s.id });
       }
-      if (s.package_id && s.package_payment_status === 'pending' && !seenPkg.has(s.package_id)) {
+      if (
+        s.package_id &&
+        s.package_payment_status === 'pending' &&
+        !seenPkg.has(s.package_id)
+      ) {
         seenPkg.add(s.package_id);
         initialItems.push({ item_type: 'package', package_id: s.package_id });
       }
@@ -198,7 +202,7 @@ export default function Agenda() {
       open: true,
       ownerId: group.ownerId,
       ownerName: group.ownerName,
-      dogId: group.ownerId ? null : group.items[0]?.dog_id ?? null,
+      dogId: group.ownerId ? null : (group.items[0]?.dog_id ?? null),
       initialItems,
     });
   };
@@ -228,7 +232,7 @@ export default function Agenda() {
   return (
     <div className="flex h-full text-on-surface">
       <div className={`grow flex-col min-w-0 ${isDetailOpen ? 'hidden md:flex' : 'flex'}`}>
-        <div className="flex items-center justify-between gap-2 mx-4 mt-4">
+        <div className="flex items-center justify-between gap-2 mx-4 mt-4 shrink-0">
           <h2 className="text-2xl font-bold">Agenda</h2>
           <Button variant="filled" onPress={() => setNewDialogOpen(true)}>
             <Icon className="[--md-icon-size:1.2rem]">Add</Icon>
@@ -236,7 +240,7 @@ export default function Agenda() {
           </Button>
         </div>
 
-        <div className="mx-4 mt-3">
+        <div className="mx-4 mt-3 shrink-0">
           <DateNavigator
             selectedDate={selectedDate}
             onChangeDate={handleDateChange}
@@ -244,7 +248,7 @@ export default function Agenda() {
           />
         </div>
 
-        <div className="mx-4 mt-3 pb-3 overflow-x-auto">
+        <div className="px-4 mt-3 pb-3 shrink-0 overflow-x-auto overflow-y-hidden [&_[role=grid]]:flex-nowrap! [&_[role=grid]]:w-max [&_[role=row]]:shrink-0 [&_[role=gridcell]]:whitespace-nowrap">
           <ChipGroup
             aria-label="Filtrar agendamentos do dia"
             selectionMode="single"
@@ -328,7 +332,7 @@ export default function Agenda() {
       </div>
 
       <section
-        className={`w-full h-full overflow-y-auto box-border md:w-[52%] outline-0 ${
+        className={`w-full h-full overflow-y-auto box-border md:w-[52%] md:shrink-0 outline-0 ${
           isDetailOpen ? 'block' : 'hidden'
         }`}
       >

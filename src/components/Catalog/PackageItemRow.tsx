@@ -30,7 +30,7 @@ export default function PackageItemRow({
 
   return (
     <div
-      className="p-3 flex flex-col gap-3 rounded-xl border"
+      className="p-2.5 flex flex-col gap-2 rounded-xl border"
       style={{
         backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
         borderColor: 'var(--md-sys-color-outline-variant)',

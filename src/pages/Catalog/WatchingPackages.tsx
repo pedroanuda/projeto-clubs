@@ -21,6 +21,7 @@ export default function WatchingPackages() {
   const isDetailOpen =
     location.pathname.includes('/view/') || location.pathname.includes('/create');
   const isCreateMode = location.pathname.includes('/create');
+  const isFormMode = isCreateMode || searchParams.has('edit');
 
   React.useEffect(() => {
     setSearchValue(searchQuery || '');
@@ -61,7 +62,11 @@ export default function WatchingPackages() {
 
   return (
     <div className="flex h-full text-on-surface">
-      <div className={`grow flex-col min-w-0 ${isDetailOpen ? 'hidden md:flex' : 'flex'}`}>
+      <div
+        className={`grow flex-col min-w-0 ${
+          isFormMode ? 'hidden xl:flex' : isDetailOpen ? 'hidden md:flex' : 'flex'
+        }`}
+      >
         <div className="flex items-center justify-between gap-2 mx-4 mt-4">
           <h3 className="text-lg font-semibold">Modelos de pacote</h3>
           <Button
@@ -157,14 +162,20 @@ export default function WatchingPackages() {
         )}
       </div>
 
-      <div className={`h-full hidden ${isDetailOpen ? 'md:block' : ''}`}>
+      <div
+        className={`h-full hidden ${
+          isFormMode ? 'xl:block' : isDetailOpen ? 'md:block' : ''
+        }`}
+      >
         <Divider orientation="vertical" />
       </div>
 
       <section
-        className={`w-full h-full overflow-y-auto box-border md:w-[58%] outline-0 ${
-          isDetailOpen ? 'block' : 'hidden'
-        }`}
+        className={`w-full h-full overflow-y-auto box-border outline-0 ${
+          isFormMode
+            ? 'xl:w-[65%] xl:shrink-0'
+            : 'md:w-[58%] md:shrink-0'
+        } ${isDetailOpen ? 'block' : 'hidden'}`}
       >
         <Outlet />
       </section>

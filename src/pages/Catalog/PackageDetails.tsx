@@ -355,30 +355,32 @@ export default function PackageDetails({ createMode = false }: { createMode?: bo
 
   if (isFormMode) {
     return (
-      <div className="p-4 flex flex-col gap-4 max-w-2xl">
-        <div className="flex items-center gap-2">
-          <IconButton
-            aria-label="Voltar"
-            onPress={() => {
-              if (createMode)
-                navigate({ pathname: '/catalog/packages', search: preservedSearch });
-              else {
-                setEditMode(false);
-                navigate(
-                  {
-                    pathname: `/catalog/packages/view/${numericId}`,
-                    search: preservedSearch,
-                  },
-                  { replace: true }
-                );
-              }
-            }}
-          >
-            <Icon>Arrow_Back</Icon>
-          </IconButton>
-          <h3 className="text-xl font-bold">
-            {createMode ? 'Novo modelo de pacote' : 'Editar modelo de pacote'}
-          </h3>
+      <div className="p-4 flex flex-col gap-4 w-full max-w-4xl mx-auto">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <IconButton
+              aria-label="Voltar"
+              onPress={() => {
+                if (createMode)
+                  navigate({ pathname: '/catalog/packages', search: preservedSearch });
+                else {
+                  setEditMode(false);
+                  navigate(
+                    {
+                      pathname: `/catalog/packages/view/${numericId}`,
+                      search: preservedSearch,
+                    },
+                    { replace: true }
+                  );
+                }
+              }}
+            >
+              <Icon>Arrow_Back</Icon>
+            </IconButton>
+            <h3 className="text-xl font-bold truncate">
+              {createMode ? 'Novo modelo de pacote' : 'Editar modelo de pacote'}
+            </h3>
+          </div>
         </div>
 
         <form
@@ -388,227 +390,237 @@ export default function PackageDetails({ createMode = false }: { createMode?: bo
             saveMutation.mutate();
           }}
         >
-          <TextField
-            label="Nome do pacote"
-            variant="outlined"
-            isRequired
-            value={name}
-            onChange={(val) => {
-              setName(val);
-              if (formError) setFormError(null);
-            }}
-            placeholder="Ex.: Pacote 1 Regular, Mensal Básico..."
-          />
+          <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] gap-4 items-start">
+            {/* Coluna esquerda: informações gerais e preço */}
+            <div className="flex flex-col gap-4 min-w-0">
+              <TextField
+                label="Nome do pacote"
+                variant="outlined"
+                isRequired
+                value={name}
+                onChange={(val) => {
+                  setName(val);
+                  if (formError) setFormError(null);
+                }}
+                placeholder="Ex.: Pacote 1 Regular, Mensal Básico..."
+              />
 
-          <div className="flex flex-col gap-2">
-            <span
-              className="text-sm font-medium"
-              style={{ color: 'var(--md-sys-color-on-surface-variant)' }}
-            >
-              Perfil de ciclo
-            </span>
-            <SegmentedButtonSet>
-              <div role="group" className="h-10 grid grid-flow-col auto-rows-auto w-full sm:w-fit">
-                <SegmentedButton
-                  label="Regular (por vindas)"
-                  selected={cycleType === 'visits'}
-                  onPress={() => handleCycleTypeChange('visits')}
-                  className="rounded-l-full"
-                />
-                <SegmentedButton
-                  label="Mensal (4–5 semanas)"
-                  selected={cycleType === 'monthly'}
-                  onPress={() => handleCycleTypeChange('monthly')}
-                  className="rounded-r-full"
-                />
-              </div>
-            </SegmentedButtonSet>
-            <span
-              className="text-xs"
-              style={{ color: 'var(--md-sys-color-on-surface-variant)' }}
-            >
-              {cycleType === 'visits'
-                ? 'Renova após o pet consumir a cota fixa de vindas do ciclo.'
-                : 'Renova mensalmente; serviços semanais variam automaticamente entre 4 ou 5 vindas no mês.'}
-            </span>
-          </div>
-
-          {cycleType === 'visits' && (
-            <div
-              className="flex items-center justify-between gap-3 p-3 rounded-xl border"
-              style={{
-                backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
-                borderColor: 'var(--md-sys-color-outline-variant)',
-              }}
-            >
-              <div>
-                <span className="text-sm font-medium block">Vindas por ciclo</span>
+              <div className="flex flex-col gap-2">
                 <span
-                  className="text-xs block"
+                  className="text-sm font-medium"
                   style={{ color: 'var(--md-sys-color-on-surface-variant)' }}
                 >
-                  Quantidade total de agendamentos incluídos antes de renovar.
+                  Perfil de ciclo
                 </span>
-              </div>
-              <div
-                className="inline-flex items-center gap-1 rounded-full px-1 py-0.5 border shrink-0"
-                style={{
-                  backgroundColor: 'var(--md-sys-color-surface-container)',
-                  borderColor: 'var(--md-sys-color-outline-variant)',
-                }}
-              >
-                <IconButton
-                  aria-label="Diminuir vindas"
-                  isDisabled={visitsQuota <= 1}
-                  onPress={() => setVisitsQuota((q) => Math.max(1, q - 1))}
-                  style={{ width: '32px', height: '32px' }}
-                >
-                  <Icon className="[--md-icon-size:18px]">Remove</Icon>
-                </IconButton>
-                <span className="w-8 text-center font-semibold text-sm select-none">
-                  {visitsQuota}
-                </span>
-                <IconButton
-                  aria-label="Aumentar vindas"
-                  onPress={() => setVisitsQuota((q) => q + 1)}
-                  style={{ width: '32px', height: '32px' }}
-                >
-                  <Icon className="[--md-icon-size:18px]">Add</Icon>
-                </IconButton>
-              </div>
-            </div>
-          )}
-
-          <div className="flex flex-col gap-2.5">
-            <div className="flex items-center justify-between gap-2 flex-wrap">
-              <span
-                className="text-sm font-medium"
-                style={{ color: 'var(--md-sys-color-on-surface-variant)' }}
-              >
-                Serviços incluídos ({items.length})
-              </span>
-
-              {availableServices.length > 0 && (
-                <MenuButton
-                  label={
-                    <Button variant="tonal" type="button">
-                      <Icon className="[--md-icon-size:18px]">Add</Icon>
-                      <span>Incluir serviço</span>
-                    </Button>
-                  }
-                >
-                  {availableServices.map((service) => (
-                    <MenuItem
-                      key={service.id}
-                      id={String(service.id)}
-                      onAction={() => addServiceToPackage(service)}
-                    >
-                      <div className="flex items-center justify-between gap-4 w-full">
-                        <span className="inline-flex items-center gap-2">
-                          <Icon className="[--md-icon-size:18px]">
-                            {service.icon || DEFAULT_SERVICE_ICON}
-                          </Icon>
-                          <span>{service.name}</span>
-                        </span>
-                        <span className="text-xs opacity-75">
-                          {formatBRL(service.base_price)}
-                        </span>
-                      </div>
-                    </MenuItem>
-                  ))}
-                </MenuButton>
-              )}
-            </div>
-
-            {activeServices.length === 0 && !activeServicesQuery.isPending ? (
-              <div
-                className="p-4 flex flex-col items-start gap-2 rounded-xl border"
-                style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
-              >
-                <p className="text-sm font-medium">Nenhum serviço ativo cadastrado</p>
-                <p
+                <SegmentedButtonSet>
+                  <div role="group" className="h-10 grid grid-cols-2 w-full">
+                    <SegmentedButton
+                      label="Por vindas"
+                      selected={cycleType === 'visits'}
+                      onPress={() => handleCycleTypeChange('visits')}
+                      className="rounded-l-full"
+                    />
+                    <SegmentedButton
+                      label="Mensal"
+                      selected={cycleType === 'monthly'}
+                      onPress={() => handleCycleTypeChange('monthly')}
+                      className="rounded-r-full"
+                    />
+                  </div>
+                </SegmentedButtonSet>
+                <span
                   className="text-xs"
                   style={{ color: 'var(--md-sys-color-on-surface-variant)' }}
                 >
-                  Cadastre pelo menos um serviço primeiro para montar um pacote.
-                </p>
-                <Button
-                  variant="tonal"
-                  type="button"
-                  onPress={() => navigate('/catalog/services/create')}
+                  {cycleType === 'visits'
+                    ? 'Regular: renova após o pet consumir a cota fixa de vindas do ciclo.'
+                    : 'Mensal: renova todo mês (4–5 semanas); serviços semanais ajustam automaticamente.'}
+                </span>
+              </div>
+
+              {cycleType === 'visits' && (
+                <div
+                  className="flex items-center justify-between gap-3 p-3 rounded-xl border"
+                  style={{
+                    backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
+                    borderColor: 'var(--md-sys-color-outline-variant)',
+                  }}
                 >
-                  <Icon className="[--md-icon-size:18px]">Add</Icon>
-                  <span>Cadastrar serviço</span>
-                </Button>
-              </div>
-            ) : items.length === 0 ? (
-              <div
-                className="p-4 text-center text-sm rounded-xl border"
-                style={{
-                  borderColor: 'var(--md-sys-color-outline-variant)',
-                  color: 'var(--md-sys-color-on-surface-variant)',
+                  <div className="min-w-0">
+                    <span className="text-sm font-medium block">Vindas por ciclo</span>
+                    <span
+                      className="text-xs block"
+                      style={{ color: 'var(--md-sys-color-on-surface-variant)' }}
+                    >
+                      Agendamentos incluídos antes de renovar.
+                    </span>
+                  </div>
+                  <div
+                    className="inline-flex items-center gap-1 rounded-full px-1 py-0.5 border shrink-0"
+                    style={{
+                      backgroundColor: 'var(--md-sys-color-surface-container)',
+                      borderColor: 'var(--md-sys-color-outline-variant)',
+                    }}
+                  >
+                    <IconButton
+                      aria-label="Diminuir vindas"
+                      isDisabled={visitsQuota <= 1}
+                      onPress={() => setVisitsQuota((q) => Math.max(1, q - 1))}
+                      style={{ width: '32px', height: '32px' }}
+                    >
+                      <Icon className="[--md-icon-size:18px]">Remove</Icon>
+                    </IconButton>
+                    <span className="w-8 text-center font-semibold text-sm select-none">
+                      {visitsQuota}
+                    </span>
+                    <IconButton
+                      aria-label="Aumentar vindas"
+                      onPress={() => setVisitsQuota((q) => q + 1)}
+                      style={{ width: '32px', height: '32px' }}
+                    >
+                      <Icon className="[--md-icon-size:18px]">Add</Icon>
+                    </IconButton>
+                  </div>
+                </div>
+              )}
+
+              <CurrencyField
+                label={
+                  cycleType === 'visits'
+                    ? 'Preço do pacote (por ciclo)'
+                    : 'Preço do pacote (mensal)'
+                }
+                suffixText={`/${formatCycleUnit(cycleType)}`}
+                value={priceText}
+                onChange={(val) => {
+                  setPriceText(val);
+                  if (formError) setFormError(null);
                 }}
-              >
-                Clique em <strong>Incluir serviço</strong> para adicionar os serviços
-                deste pacote.
-              </div>
-            ) : (
-              <div className="flex flex-col gap-2">
-                {items.map((item) => (
-                  <PackageItemRow
-                    key={item.service_id}
-                    item={item}
-                    cycleType={cycleType}
-                    onAmountChange={(amount) =>
-                      setItems((prev) =>
-                        prev.map((it) =>
-                          it.service_id === item.service_id ? { ...it, amount } : it
-                        )
-                      )
-                    }
-                    onFrequencyChange={(frequency) =>
-                      setItems((prev) =>
-                        prev.map((it) =>
-                          it.service_id === item.service_id ? { ...it, frequency } : it
-                        )
-                      )
-                    }
-                    onRemove={() =>
-                      setItems((prev) =>
-                        prev.filter((it) => it.service_id !== item.service_id)
-                      )
-                    }
-                  />
-                ))}
-              </div>
-            )}
+                isRequired
+              />
 
-            {activeServices.length > 0 && availableServices.length === 0 && (
-              <span
-                className="text-xs"
-                style={{ color: 'var(--md-sys-color-on-surface-variant)' }}
-              >
-                Todos os serviços ativos já foram incluídos neste pacote.
-              </span>
-            )}
+              <PriceSummary
+                items={items}
+                cycleType={cycleType}
+                packagePrice={Number.isNaN(parsedPrice) ? NaN : parsedPrice}
+              />
+            </div>
+
+            {/* Coluna direita: serviços incluídos */}
+            <div className="flex flex-col gap-2.5 min-w-0">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <span
+                  className="text-sm font-medium"
+                  style={{ color: 'var(--md-sys-color-on-surface-variant)' }}
+                >
+                  Serviços incluídos ({items.length})
+                </span>
+
+                {availableServices.length > 0 && (
+                  <MenuButton
+                    label={
+                      <Button variant="tonal" type="button">
+                        <Icon className="[--md-icon-size:18px]">Add</Icon>
+                        <span>Incluir serviço</span>
+                      </Button>
+                    }
+                  >
+                    {availableServices.map((service) => (
+                      <MenuItem
+                        key={service.id}
+                        id={String(service.id)}
+                        onAction={() => addServiceToPackage(service)}
+                      >
+                        <div className="flex items-center justify-between gap-4 w-full">
+                          <span className="inline-flex items-center gap-2">
+                            <Icon className="[--md-icon-size:18px]">
+                              {service.icon || DEFAULT_SERVICE_ICON}
+                            </Icon>
+                            <span>{service.name}</span>
+                          </span>
+                          <span className="text-xs opacity-75">
+                            {formatBRL(service.base_price)}
+                          </span>
+                        </div>
+                      </MenuItem>
+                    ))}
+                  </MenuButton>
+                )}
+              </div>
+
+              {activeServices.length === 0 && !activeServicesQuery.isPending ? (
+                <div
+                  className="p-4 flex flex-col items-start gap-2 rounded-xl border"
+                  style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
+                >
+                  <p className="text-sm font-medium">Nenhum serviço ativo cadastrado</p>
+                  <p
+                    className="text-xs"
+                    style={{ color: 'var(--md-sys-color-on-surface-variant)' }}
+                  >
+                    Cadastre pelo menos um serviço primeiro para montar um pacote.
+                  </p>
+                  <Button
+                    variant="tonal"
+                    type="button"
+                    onPress={() => navigate('/catalog/services/create')}
+                  >
+                    <Icon className="[--md-icon-size:18px]">Add</Icon>
+                    <span>Cadastrar serviço</span>
+                  </Button>
+                </div>
+              ) : items.length === 0 ? (
+                <div
+                  className="p-4 text-center text-sm rounded-xl border"
+                  style={{
+                    borderColor: 'var(--md-sys-color-outline-variant)',
+                    color: 'var(--md-sys-color-on-surface-variant)',
+                  }}
+                >
+                  Clique em <strong>Incluir serviço</strong> para adicionar os serviços
+                  deste pacote.
+                </div>
+              ) : (
+                <div className="flex flex-col gap-2">
+                  {items.map((item) => (
+                    <PackageItemRow
+                      key={item.service_id}
+                      item={item}
+                      cycleType={cycleType}
+                      onAmountChange={(amount) =>
+                        setItems((prev) =>
+                          prev.map((it) =>
+                            it.service_id === item.service_id ? { ...it, amount } : it
+                          )
+                        )
+                      }
+                      onFrequencyChange={(frequency) =>
+                        setItems((prev) =>
+                          prev.map((it) =>
+                            it.service_id === item.service_id ? { ...it, frequency } : it
+                          )
+                        )
+                      }
+                      onRemove={() =>
+                        setItems((prev) =>
+                          prev.filter((it) => it.service_id !== item.service_id)
+                        )
+                      }
+                    />
+                  ))}
+                </div>
+              )}
+
+              {activeServices.length > 0 && availableServices.length === 0 && (
+                <span
+                  className="text-xs"
+                  style={{ color: 'var(--md-sys-color-on-surface-variant)' }}
+                >
+                  Todos os serviços ativos já foram incluídos neste pacote.
+                </span>
+              )}
+            </div>
           </div>
-
-          <CurrencyField
-            label={cycleType === 'visits' ? 'Preço do pacote (por ciclo)' : 'Preço do pacote (mensal)'}
-            suffixText={`/${formatCycleUnit(cycleType)}`}
-            value={priceText}
-            onChange={(val) => {
-              setPriceText(val);
-              if (formError) setFormError(null);
-            }}
-            isRequired
-          />
-
-          <PriceSummary
-            items={items}
-            cycleType={cycleType}
-            packagePrice={Number.isNaN(parsedPrice) ? NaN : parsedPrice}
-          />
 
           {formError && (
             <p
@@ -622,7 +634,10 @@ export default function PackageDetails({ createMode = false }: { createMode?: bo
             </p>
           )}
 
-          <div className="flex items-center justify-end gap-2 pt-2">
+          <div
+            className="flex items-center justify-end gap-2 pt-3 border-t"
+            style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}
+          >
             <Button
               variant="text"
               type="button"
@@ -682,7 +697,20 @@ export default function PackageDetails({ createMode = false }: { createMode?: bo
                 <span>Restaurar</span>
               </Button>
             )}
-            <IconButton aria-label="Editar pacote" onPress={() => setEditMode(true)}>
+            <IconButton
+              aria-label="Editar pacote"
+              onPress={() => {
+                const next = new URLSearchParams(searchParams);
+                next.set('edit', '');
+                navigate(
+                  {
+                    pathname: `/catalog/packages/view/${numericId}`,
+                    search: `?${next.toString()}`,
+                  },
+                  { replace: true }
+                );
+              }}
+            >
               <Icon>Edit</Icon>
             </IconButton>
             <IconButton
