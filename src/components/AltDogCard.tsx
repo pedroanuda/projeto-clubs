@@ -21,11 +21,15 @@ export default function AltDogCard({ dog }: AltDogCardProps) {
       role="link"
       {...focusProps}
       tabIndex={0}
-      className="rounded-lg mt-2 p-4 shadow-md cursor-pointer min-w-[165px] w-[165px] relative focus:outline-0"
+      className="rounded-lg mt-2 p-4 shadow-md border cursor-pointer min-w-[165px] w-[165px] relative focus:outline-0"
       onClick={() => navigate(`/dogdetails/${dog.id}`)}
       onKeyUp={onKeyPressed}
       ref={ref}
-      style={{ backgroundColor: 'white' }}
+      style={{
+        backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
+        color: 'var(--md-sys-color-on-surface)',
+        borderColor: 'var(--md-sys-color-outline-variant)',
+      }}
     >
       <Ripple />
       <div
