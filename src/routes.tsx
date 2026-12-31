@@ -13,6 +13,8 @@ import {
   ServiceDetails,
   WatchingPackages,
   PackageDetails,
+  Agenda,
+  SchedulingDetails,
 } from '@/pages';
 
 export default function AppRoutes() {
@@ -24,6 +26,9 @@ export default function AppRoutes() {
           <Route path="owners" element={<WatchingOwners />}>
             <Route path="view/:id" element={<OwnerDetails />} />
             <Route path="create" element={<OwnerDetails createMode={true} />} />
+          </Route>
+          <Route path="agenda" element={<Agenda />}>
+            <Route path="view/:id" element={<SchedulingDetails />} />
           </Route>
           <Route path="catalog" element={<Catalog />}>
             <Route index element={<Navigate to="services" replace />} />

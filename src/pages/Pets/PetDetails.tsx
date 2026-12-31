@@ -2,17 +2,13 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams } from 'react-router';
 import { deleteDog, getBreeds, getDog, updateDog } from '@/common/services/dogService';
 import { getOwners } from '@/common/services/ownerService';
-import {
-  Button,
-  Icon,
-  IconButton,
-  Select,
-  SelectOption,
-  TextField,
-} from 'actify';
+import { Button, Icon, IconButton, Select, SelectOption, TextField } from 'actify';
 import StylishDialog from '@/components/StylishDialog';
 import PetPhotoPicker from '@/components/PetPhotoPicker';
 import PetPackageSection from '@/components/Packages/PetPackageSection';
+import PetSchedulingSection from '@/components/Agenda/PetSchedulingSection';
+import DateField from '@/components/DateField';
+import { formatFullBrDate, todayIso } from '@/utils/date';
 import { useSnackbar } from '@/common/contexts/SnackbarContext';
 import IPet from '@/common/interfaces/IPet';
 import IOwner from '@/common/interfaces/IOwner';
@@ -182,7 +178,7 @@ export default function PetDetails() {
     <div className="p-4 pt-2 box-border max-w-full outline-0 text-on-surface">
       {/* Header Sticky Action Bar */}
       <div
-        className="flex items-center justify-between w-full sticky top-0 py-2 z-1"
+        className="flex items-center justify-between w-full sticky top-0 py-2 z-2"
         style={{ backgroundColor: 'var(--md-sys-color-surface)' }}
       >
         <div className="flex grow gap-3 items-center min-h-[48px]">
@@ -320,17 +316,13 @@ export default function PetDetails() {
                       <SelectOption key="female">Fêmea</SelectOption>
                     </Select>
 
-                    <div className="flex flex-col gap-1">
-                      <label className="text-xs font-medium text-outline select-none">
-                        Data de Nascimento
-                      </label>
-                      <input
-                        type="date"
-                        value={birthday}
-                        onChange={(e) => setBirthday(e.target.value)}
-                        className="w-full px-3 py-2.5 rounded-lg border border-outline bg-transparent text-on-surface focus:outline-none focus:border-primary text-sm"
-                      />
-                    </div>
+                    <DateField
+                      label="Data de Nascimento"
+                      value={birthday}
+                      onChange={setBirthday}
+                      maxDate={todayIso()}
+                      clearable
+                    />
                   </div>
                 </>
               ) : (
@@ -366,9 +358,7 @@ export default function PetDetails() {
                       Data de Nascimento
                     </span>
                     <span className="text-base font-semibold">
-                      {pet.birthday
-                        ? new Date(pet.birthday).toLocaleDateString()
-                        : 'Não informada'}
+                      {pet.birthday ? formatFullBrDate(pet.birthday) : 'Não informada'}
                     </span>
                   </div>
                   <div>
@@ -386,16 +376,8 @@ export default function PetDetails() {
         {/* Package & Billing Surface Box */}
         <PetPackageSection pet={pet} />
 
-        {/* Future Extensibility Container: History & Logs */}
-        <div className="rounded-lg p-4" style={boxesStyle}>
-          <div className="flex items-center justify-between mb-2">
-            <h6 className="font-semibold text-lg">Histórico & Frequência</h6>
-            <span className="text-xs text-outline">Em breve</span>
-          </div>
-          <p className="text-sm text-outline">
-            Registros de banhos, tosas, agendamentos e frequência serão exibidos nesta área.
-          </p>
-        </div>
+        {/* Scheduling & History Section */}
+        <PetSchedulingSection pet={pet} />
 
         {/* Notes Surface Box */}
         <div className="rounded-lg p-4" style={boxesStyle}>
