@@ -7,7 +7,9 @@ export type ApiEntity =
   | 'Configuration'
   | 'Service'
   | 'PackageModel'
-  | 'Package';
+  | 'Package'
+  | 'Scheduling'
+  | 'Payment';
 
 export type ApiResponse<T> = {
   success: boolean;
