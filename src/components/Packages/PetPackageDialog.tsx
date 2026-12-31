@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router';
 import { Button, Icon, Select, SelectOption } from 'actify';
 import StylishDialog from '@/components/StylishDialog';
 import CurrencyField from '@/components/Catalog/CurrencyField';
+import DateField from '@/components/DateField';
 import { getPackageModels } from '@/common/services/catalogService';
 import { assignPetPackage, updatePetPackagePrice } from '@/common/services/petPackageService';
 import IPetPackage from '@/common/interfaces/IPetPackage';
@@ -12,10 +13,12 @@ import { DEFAULT_SERVICE_ICON } from '@/common/serviceIcons';
 import { useSnackbar } from '@/common/contexts/SnackbarContext';
 import {
   formatBRL,
+  formatCycleUnit,
   formatDecimalInput,
   formatFrequencyUnit,
   parseBRL,
 } from '@/utils/currency';
+import { todayIso } from '@/utils/date';
 
 export type PetPackageDialogMode = 'assign' | 'switch' | 'edit-price';
 
@@ -44,6 +47,7 @@ export default function PetPackageDialog({
 
   const [selectedModelId, setSelectedModelId] = React.useState('');
   const [priceText, setPriceText] = React.useState('');
+  const [startDate, setStartDate] = React.useState(todayIso());
   const [priceManuallyEdited, setPriceManuallyEdited] = React.useState(false);
   const [formError, setFormError] = React.useState<string | null>(null);
 
@@ -58,6 +62,7 @@ export default function PetPackageDialog({
   React.useEffect(() => {
     if (!open) return;
     setFormError(null);
+    setStartDate(todayIso());
 
     if (mode === 'edit-price' && activePackage) {
       setSelectedModelId(String(activePackage.model_id));
@@ -112,12 +117,18 @@ export default function PetPackageDialog({
         model_id: modelIdNum,
         price: parsedPrice,
         replace_active: mode === 'switch',
+        start_date: startDate || todayIso(),
+        today: todayIso(),
       });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['petPackages', dogId] });
       queryClient.invalidateQueries({ queryKey: ['packageModelPets'] });
       queryClient.invalidateQueries({ queryKey: ['packageModels'] });
+      queryClient.invalidateQueries({ queryKey: ['schedulings'] });
+      queryClient.invalidateQueries({ queryKey: ['schedulingSummary'] });
+      queryClient.invalidateQueries({ queryKey: ['petSchedulings'] });
+      queryClient.invalidateQueries({ queryKey: ['pendingPayments'] });
       openSnackbar(
         mode === 'edit-price'
           ? 'Valor do pacote atualizado com sucesso!'
@@ -267,7 +278,8 @@ export default function PetPackageDialog({
               <div className="text-right shrink-0">
                 <span className="text-xs text-outline block">Preço padrão</span>
                 <span className="text-sm font-medium">
-                  {formatBRL(activePackage.model_base_price)}/mês
+                  {formatBRL(activePackage.model_base_price)}/
+                  {formatCycleUnit(activePackage.cycle_type)}
                 </span>
               </div>
             </div>
@@ -284,7 +296,7 @@ export default function PetPackageDialog({
                   <div className="flex items-center justify-between gap-4 w-full">
                     <span className="font-medium">{model.name}</span>
                     <span className="text-xs opacity-75">
-                      {formatBRL(model.base_price)}/mês
+                      {formatBRL(model.base_price)}/{formatCycleUnit(model.cycle_type)}
                     </span>
                   </div>
                 </SelectOption>
@@ -323,10 +335,30 @@ export default function PetPackageDialog({
             </div>
           )}
 
+          {!isEditPriceMode && selectedModel && (
+            <DateField
+              label="Data de início do ciclo"
+              value={startDate}
+              onChange={setStartDate}
+              helperText={
+                selectedModel.cycle_type === 'visits'
+                  ? `Ciclo regular com ${selectedModel.visits_quota ?? 1} vindas incluídas.`
+                  : 'Ciclo mensal de 1 mês (4 a 5 vindas semanais conforme o calendário).'
+              }
+            />
+          )}
+
           <div className="flex flex-col gap-1.5">
             <CurrencyField
-              label="Valor mensal para este pet"
-              suffixText="/mês"
+              label={
+                (isEditPriceMode ? activePackage?.cycle_type : selectedModel?.cycle_type) ===
+                'visits'
+                  ? 'Valor por ciclo para este pet'
+                  : 'Valor mensal para este pet'
+              }
+              suffixText={`/${formatCycleUnit(
+                isEditPriceMode ? activePackage?.cycle_type : selectedModel?.cycle_type
+              )}`}
               value={priceText}
               onChange={(val) => {
                 setPriceText(val);

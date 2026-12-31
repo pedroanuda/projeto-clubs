@@ -14,9 +14,11 @@ import { Button, Icon, Radio, RadioGroup, Select, SelectOption, TextField } from
 import StylishDialog from '@/components/StylishDialog';
 import PetPhotoPicker from '@/components/PetPhotoPicker';
 import CurrencyField from '@/components/Catalog/CurrencyField';
+import DateField from '@/components/DateField';
 import { DEFAULT_SERVICE_ICON } from '@/common/serviceIcons';
 import {
   formatBRL,
+  formatCycleUnit,
   formatDecimalInput,
   formatFrequencyUnit,
   parseBRL,
@@ -496,27 +498,18 @@ export default function AddDogDialog({
                   }}
                 >
                   {/* Birthday */}
-                  <div className="flex flex-col gap-1">
-                    <label
-                      htmlFor="add-dog-birthday"
-                      className="text-xs font-medium text-outline select-none"
-                    >
-                      Data de Nascimento
-                    </label>
-                    <input
-                      id="add-dog-birthday"
-                      type="date"
-                      max={todayIso}
-                      value={birthday}
-                      onChange={(e) => setBirthday(e.target.value)}
-                      className="w-full px-3 py-2.5 rounded-lg border border-outline bg-transparent text-on-surface focus:outline-none focus:border-primary text-sm"
-                    />
-                  </div>
+                  <DateField
+                    label="Data de Nascimento"
+                    value={birthday}
+                    onChange={setBirthday}
+                    maxDate={todayIso}
+                    clearable
+                  />
 
                   {/* Package & Billing */}
                   <div className="flex flex-col gap-2">
                     <span className="text-xs font-medium text-outline select-none">
-                      Pacote & Mensalidade
+                      Pacote & Ciclo
                     </span>
                     <RadioGroup
                       name="isFromAPackage"
@@ -594,7 +587,7 @@ export default function AddDogDialog({
                                   <div className="flex items-center justify-between gap-4 w-full">
                                     <span>{model.name}</span>
                                     <span className="text-xs opacity-75">
-                                      {formatBRL(model.base_price)}/mês
+                                      {formatBRL(model.base_price)}/{formatCycleUnit(model.cycle_type)}
                                     </span>
                                   </div>
                                 </SelectOption>
@@ -627,8 +620,12 @@ export default function AddDogDialog({
                               )}
 
                             <CurrencyField
-                              label="Valor do pacote (mensal)"
-                              suffixText="/mês"
+                              label={
+                                selectedPackageModel?.cycle_type === 'visits'
+                                  ? 'Valor do pacote (por ciclo)'
+                                  : 'Valor do pacote (mensal)'
+                              }
+                              suffixText={`/${formatCycleUnit(selectedPackageModel?.cycle_type)}`}
                               value={packPrice}
                               onChange={(val) => {
                                 setPackPrice(val);

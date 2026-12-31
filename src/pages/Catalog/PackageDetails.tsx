@@ -7,6 +7,8 @@ import {
   IconButton,
   MenuButton,
   MenuItem,
+  SegmentedButton,
+  SegmentedButtonSet,
   TextField,
 } from 'actify';
 import {
@@ -18,7 +20,7 @@ import {
   savePackageModel,
 } from '@/common/services/catalogService';
 import { getPetsByPackageModel } from '@/common/services/petPackageService';
-import { IPackageModelItem } from '@/common/interfaces/IPackageModel';
+import { IPackageModelItem, PackageCycleType } from '@/common/interfaces/IPackageModel';
 import { ILinkedPetPackage } from '@/common/interfaces/IPetPackage';
 import IService from '@/common/interfaces/IService';
 import { usePetPhotoSrc } from '@/common/hooks/usePetPhotoSrc';
@@ -30,6 +32,7 @@ import PriceSummary from '@/components/Catalog/PriceSummary';
 import StylishDialog from '@/components/StylishDialog';
 import {
   formatBRL,
+  formatCycleUnit,
   formatDecimalInput,
   formatFrequencyLabel,
   parseBRL,
@@ -106,7 +109,9 @@ function LinkedPetRow({
           style={{ color: 'var(--md-sys-color-primary)' }}
         >
           {formatBRL(item.price)}
-          <span className="text-xs font-normal opacity-80">/mês</span>
+          <span className="text-xs font-normal opacity-80">
+            /{formatCycleUnit(item.cycle_type)}
+          </span>
         </span>
         {isCustomPrice ? (
           <span
@@ -150,6 +155,8 @@ export default function PackageDetails({ createMode = false }: { createMode?: bo
 
   const [name, setName] = React.useState('');
   const [priceText, setPriceText] = React.useState('');
+  const [cycleType, setCycleType] = React.useState<PackageCycleType>('monthly');
+  const [visitsQuota, setVisitsQuota] = React.useState<number>(4);
   const [items, setItems] = React.useState<IPackageModelItem[]>([]);
   const [formError, setFormError] = React.useState<string | null>(null);
 
@@ -174,6 +181,8 @@ export default function PackageDetails({ createMode = false }: { createMode?: bo
     if (createMode) {
       setName('');
       setPriceText('');
+      setCycleType('monthly');
+      setVisitsQuota(4);
       setItems([]);
       setFormError(null);
       setEditMode(false);
@@ -188,6 +197,8 @@ export default function PackageDetails({ createMode = false }: { createMode?: bo
     if (!createMode && packageQuery.data) {
       setName(packageQuery.data.name);
       setPriceText(formatDecimalInput(packageQuery.data.base_price));
+      setCycleType(packageQuery.data.cycle_type ?? 'monthly');
+      setVisitsQuota(packageQuery.data.visits_quota ?? 4);
       setItems(packageQuery.data.services);
       setFormError(null);
     }
@@ -217,7 +228,12 @@ export default function PackageDetails({ createMode = false }: { createMode?: bo
         const createdId = await addPackageModel({
           name: trimmedName,
           base_price: parsedPrice,
-          services: items,
+          cycle_type: cycleType,
+          visits_quota: cycleType === 'visits' ? visitsQuota : null,
+          services: items.map((it) => ({
+            ...it,
+            frequency: cycleType === 'visits' ? 'cycle' : it.frequency === 'cycle' ? 'monthly' : it.frequency,
+          })),
         });
         return { createdId };
       }
@@ -226,7 +242,12 @@ export default function PackageDetails({ createMode = false }: { createMode?: bo
         id: numericId,
         name: trimmedName,
         base_price: parsedPrice,
-        services: items,
+        cycle_type: cycleType,
+        visits_quota: cycleType === 'visits' ? visitsQuota : null,
+        services: items.map((it) => ({
+          ...it,
+          frequency: cycleType === 'visits' ? 'cycle' : it.frequency === 'cycle' ? 'monthly' : it.frequency,
+        })),
       });
       return { createdId: numericId };
     },
@@ -297,7 +318,7 @@ export default function PackageDetails({ createMode = false }: { createMode?: bo
       {
         service_id: service.id!,
         amount: 1,
-        frequency: 'monthly',
+        frequency: cycleType === 'visits' ? 'cycle' : 'monthly',
         name: service.name,
         icon: service.icon,
         base_price: service.base_price,
@@ -305,6 +326,20 @@ export default function PackageDetails({ createMode = false }: { createMode?: bo
       },
     ]);
     if (formError) setFormError(null);
+  };
+
+  const handleCycleTypeChange = (next: PackageCycleType) => {
+    setCycleType(next);
+    setItems((prev) =>
+      prev.map((it) => ({
+        ...it,
+        frequency: next === 'visits' ? 'cycle' : it.frequency === 'cycle' ? 'monthly' : it.frequency,
+      }))
+    );
+    if (next === 'visits' && items.length > 0) {
+      const maxAmt = Math.max(...items.map((it) => it.amount), 1);
+      setVisitsQuota((q) => Math.max(q, maxAmt));
+    }
   };
 
   const isFormMode = createMode || editMode;
@@ -362,8 +397,87 @@ export default function PackageDetails({ createMode = false }: { createMode?: bo
               setName(val);
               if (formError) setFormError(null);
             }}
-            placeholder="Ex.: Mensal Básico, Pacote VIP..."
+            placeholder="Ex.: Pacote 1 Regular, Mensal Básico..."
           />
+
+          <div className="flex flex-col gap-2">
+            <span
+              className="text-sm font-medium"
+              style={{ color: 'var(--md-sys-color-on-surface-variant)' }}
+            >
+              Perfil de ciclo
+            </span>
+            <SegmentedButtonSet>
+              <div role="group" className="h-10 grid grid-flow-col auto-rows-auto w-full sm:w-fit">
+                <SegmentedButton
+                  label="Regular (por vindas)"
+                  selected={cycleType === 'visits'}
+                  onPress={() => handleCycleTypeChange('visits')}
+                  className="rounded-l-full"
+                />
+                <SegmentedButton
+                  label="Mensal (4–5 semanas)"
+                  selected={cycleType === 'monthly'}
+                  onPress={() => handleCycleTypeChange('monthly')}
+                  className="rounded-r-full"
+                />
+              </div>
+            </SegmentedButtonSet>
+            <span
+              className="text-xs"
+              style={{ color: 'var(--md-sys-color-on-surface-variant)' }}
+            >
+              {cycleType === 'visits'
+                ? 'Renova após o pet consumir a cota fixa de vindas do ciclo.'
+                : 'Renova mensalmente; serviços semanais variam automaticamente entre 4 ou 5 vindas no mês.'}
+            </span>
+          </div>
+
+          {cycleType === 'visits' && (
+            <div
+              className="flex items-center justify-between gap-3 p-3 rounded-xl border"
+              style={{
+                backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
+                borderColor: 'var(--md-sys-color-outline-variant)',
+              }}
+            >
+              <div>
+                <span className="text-sm font-medium block">Vindas por ciclo</span>
+                <span
+                  className="text-xs block"
+                  style={{ color: 'var(--md-sys-color-on-surface-variant)' }}
+                >
+                  Quantidade total de agendamentos incluídos antes de renovar.
+                </span>
+              </div>
+              <div
+                className="inline-flex items-center gap-1 rounded-full px-1 py-0.5 border shrink-0"
+                style={{
+                  backgroundColor: 'var(--md-sys-color-surface-container)',
+                  borderColor: 'var(--md-sys-color-outline-variant)',
+                }}
+              >
+                <IconButton
+                  aria-label="Diminuir vindas"
+                  isDisabled={visitsQuota <= 1}
+                  onPress={() => setVisitsQuota((q) => Math.max(1, q - 1))}
+                  style={{ width: '32px', height: '32px' }}
+                >
+                  <Icon className="[--md-icon-size:18px]">Remove</Icon>
+                </IconButton>
+                <span className="w-8 text-center font-semibold text-sm select-none">
+                  {visitsQuota}
+                </span>
+                <IconButton
+                  aria-label="Aumentar vindas"
+                  onPress={() => setVisitsQuota((q) => q + 1)}
+                  style={{ width: '32px', height: '32px' }}
+                >
+                  <Icon className="[--md-icon-size:18px]">Add</Icon>
+                </IconButton>
+              </div>
+            </div>
+          )}
 
           <div className="flex flex-col gap-2.5">
             <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -444,6 +558,7 @@ export default function PackageDetails({ createMode = false }: { createMode?: bo
                   <PackageItemRow
                     key={item.service_id}
                     item={item}
+                    cycleType={cycleType}
                     onAmountChange={(amount) =>
                       setItems((prev) =>
                         prev.map((it) =>
@@ -479,8 +594,8 @@ export default function PackageDetails({ createMode = false }: { createMode?: bo
           </div>
 
           <CurrencyField
-            label="Preço do pacote (mensal)"
-            suffixText="/mês"
+            label={cycleType === 'visits' ? 'Preço do pacote (por ciclo)' : 'Preço do pacote (mensal)'}
+            suffixText={`/${formatCycleUnit(cycleType)}`}
             value={priceText}
             onChange={(val) => {
               setPriceText(val);
@@ -491,6 +606,7 @@ export default function PackageDetails({ createMode = false }: { createMode?: bo
 
           <PriceSummary
             items={items}
+            cycleType={cycleType}
             packagePrice={Number.isNaN(parsedPrice) ? NaN : parsedPrice}
           />
 
@@ -589,6 +705,23 @@ export default function PackageDetails({ createMode = false }: { createMode?: bo
               <div>
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="text-lg font-bold">{data.name}</span>
+                  <span
+                    className="text-xs font-medium px-2.5 py-0.5 rounded-full"
+                    style={{
+                      backgroundColor:
+                        data.cycle_type === 'visits'
+                          ? 'var(--md-sys-color-secondary-container)'
+                          : 'var(--md-sys-color-primary-container)',
+                      color:
+                        data.cycle_type === 'visits'
+                          ? 'var(--md-sys-color-on-secondary-container)'
+                          : 'var(--md-sys-color-on-primary-container)',
+                    }}
+                  >
+                    {data.cycle_type === 'visits'
+                      ? `Regular · ${data.visits_quota ?? 1} vindas/ciclo`
+                      : 'Mensal'}
+                  </span>
                   {isArchived && (
                     <span
                       className="text-xs font-medium px-2.5 py-0.5 rounded-full"
@@ -606,12 +739,18 @@ export default function PackageDetails({ createMode = false }: { createMode?: bo
                   style={{ color: 'var(--md-sys-color-primary)' }}
                 >
                   {formatBRL(data.base_price)}
-                  <span className="text-sm font-normal opacity-80">/mês</span>
+                  <span className="text-sm font-normal opacity-80">
+                    /{formatCycleUnit(data.cycle_type)}
+                  </span>
                 </p>
               </div>
             </div>
 
-            <PriceSummary items={data.services} packagePrice={data.base_price} />
+            <PriceSummary
+              items={data.services}
+              cycleType={data.cycle_type ?? 'monthly'}
+              packagePrice={data.base_price}
+            />
           </div>
 
           <div

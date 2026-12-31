@@ -3,8 +3,9 @@ import { FocusRing, Icon, IconButton, Ripple, useFocusRing } from 'actify';
 import IPackageModel from '@/common/interfaces/IPackageModel';
 import { DEFAULT_SERVICE_ICON } from '@/common/serviceIcons';
 import {
-  estimateMonthlyStandalone,
+  estimateStandalonePrice,
   formatBRL,
+  formatCycleUnit,
   formatFrequencyUnit,
 } from '@/utils/currency';
 import clsx from 'clsx';
@@ -26,7 +27,9 @@ export default function PackageCard({
   const isArchived = pkg.status === 'archived';
   const id = React.useId();
 
-  const standalone = estimateMonthlyStandalone(pkg.services);
+  const cycleType = pkg.cycle_type ?? 'monthly';
+  const cycleUnit = formatCycleUnit(cycleType);
+  const standalone = estimateStandalonePrice(pkg.services, cycleType);
   const savingsPercent =
     standalone > 0 && pkg.base_price < standalone
       ? Math.round(((standalone - pkg.base_price) / standalone) * 100)
@@ -82,7 +85,12 @@ export default function PackageCard({
               style={{ color: 'var(--md-sys-color-primary)' }}
             >
               {formatBRL(pkg.base_price)}
-              <span className="text-xs font-normal opacity-80">/mês</span>
+              <span className="text-xs font-normal opacity-80">/{cycleUnit}</span>
+            </span>
+            <span className="text-xs text-outline">
+              {cycleType === 'visits'
+                ? `${pkg.visits_quota ?? 1} vindas`
+                : 'Mensal'}
             </span>
             {savingsPercent > 0 && (
               <span
