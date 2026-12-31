@@ -8,6 +8,7 @@ interface CurrencyFieldProps {
   suffixText?: string;
   placeholder?: string;
   isRequired?: boolean;
+  isDisabled?: boolean;
   isInvalid?: boolean;
   errorMessage?: string;
   className?: string;
@@ -37,6 +38,7 @@ export default function CurrencyField({
   suffixText,
   placeholder = '0,00',
   isRequired,
+  isDisabled,
   isInvalid,
   errorMessage,
   className,
@@ -66,6 +68,7 @@ export default function CurrencyField({
       value={value}
       onChange={handleChange}
       isRequired={isRequired}
+      isDisabled={isDisabled}
       isInvalid={isInvalid}
       errorMessage={errorMessage}
       className={className}
